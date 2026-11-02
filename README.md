@@ -4,7 +4,7 @@ A local Mac desktop viewer for following CadQuery changes together. Version 0.1.
 
 ## Start
 
-Install the Mac app from `dist/releases/ModelDesk-0.1.0-mac-arm64.dmg` by dragging ModelDesk into Applications, then open it from Applications or the Dock. The build is for Apple Silicon and is not yet notarized for public distribution. The repository contains the app source; personal CAD models and saved projects stay local.
+Install the Mac app from `dist/releases/ModelDesk-0.1.1-mac-arm64.dmg` by dragging ModelDesk into Applications, then open it from Applications or the Dock. The build is for Apple Silicon and is not yet notarized for public distribution. The repository contains the app source; personal CAD models and saved projects stay local.
 
 For development: `npm ci`, then `npm start`. Node.js 22.12 or newer is required for development and the CLI; the packaged app includes its own runtime.
 

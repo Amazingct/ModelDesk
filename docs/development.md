@@ -21,7 +21,7 @@ Run `npm run install:agent-tools` to install the versioned Codex skill and link 
 npm test
 ```
 
-The core suite uses a generated STL and does not need PetalFlow files. To run the optional visual checks with your own ten-body assembly, set `MODELDESK_TEST_STEP` to an absolute STEP path and `MODELDESK_TEST_PROJECT` to an absolute project-manifest path, then run `node tests/menu-resize-smoke.cjs` or `node tests/inspection-smoke.cjs`. These checks write temporary snapshots and projects under the system temporary directory. Close any other running ModelDesk instance first, because Electron uses a single-instance lock.
+The core suite uses a generated STL and does not need PetalFlow files. Large STEP assemblies can take a minute or more; an empty list while `status.busy` is nonempty means loading is still underway. To run the optional visual checks with your own ten-body assembly, set `MODELDESK_TEST_STEP` to an absolute STEP path and `MODELDESK_TEST_PROJECT` to an absolute project-manifest path, then run `node tests/menu-resize-smoke.cjs` or `node tests/inspection-smoke.cjs`. These checks write temporary snapshots and projects under the system temporary directory. Close any other running ModelDesk instance first, because Electron uses a single-instance lock.
 
 ## Package for Mac
 
