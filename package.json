@@ -1,0 +1,37 @@
+{
+  "name": "modeldesk",
+  "version": "0.1.0",
+  "description": "Local STEP and STL viewer with live CAD iteration and an agent CLI",
+  "main": "app/main.cjs",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "electron .",
+    "server": "node app/server.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "package": "node scripts/package.cjs",
+    "release:mac": "node scripts/release-mac.cjs",
+    "test:desktop": "node tests/menu-resize-smoke.cjs && node tests/inspection-smoke.cjs"
+  },
+  "keywords": [],
+  "author": "Daniel Ogunlolu",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "occt-import-js": "^0.0.23",
+    "three": "^0.187.0",
+    "ws": "^8.22.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "@playwright/test": "^1.64.1",
+    "electron": "^45.2.1"
+  },
+  "productName": "ModelDesk",
+  "bin": {
+    "modeldesk": "cli.cjs"
+  },
+  "private": true
+}

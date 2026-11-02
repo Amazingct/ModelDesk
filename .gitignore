@@ -1,0 +1,10 @@
+node_modules/
+dist/
+Print/
+screenshots/
+*.modeldesk.json
+.DS_Store
+*.log
+.env
+.env.*
+coverage/
