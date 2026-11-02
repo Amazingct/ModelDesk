@@ -45,10 +45,15 @@ modeldesk hide PART_NAME
 modeldesk show PART_NAME
 modeldesk remove PART_NAME
 modeldesk restore PART_NAME
+modeldesk dimensions on
 modeldesk measure 0 0 0 3 4 0
+modeldesk measure angle 1 0 0 0 0 0 0 1 0
+modeldesk measure circle 1 0 0 0 1 0 -1 0 0
 modeldesk snapshot /absolute/path/to/view.png
 modeldesk save /absolute/path/to/project.modeldesk.json
 ```
+
+Selecting one part shows its outline and three overall bounding dimensions on the model; `dimensions off` hides those labels. Angle uses three points with the vertex second. Circle uses three points around the rim and reports fitted diameter and circumference. The STEP/STL viewer has tessellated meshes, so circle values are approximate and automatic labels do not describe every geometric edge. `feedback` returns `selectedPartDimensions` and the current measurement result.
 
 `select --add` toggles a part in the multi-selection. In the UI, Command-click is the Mac shortcut. The view's `remove` state and colours are saved in the project file, while the underlying STEP/STL remains untouched.
 

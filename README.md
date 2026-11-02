@@ -11,11 +11,13 @@ For development: `npm ci`, then `npm start`. Node.js 22.12 or newer is required 
 ## Working together
 
 1. Open Models: choose a STEP assembly or one or more STLs. Open Folder provides a searchable file browser; click a file to import it. Prefer the assembled STEP when inspecting fit: individually exported STLs may be oriented for printing.
-2. Click a part in the viewport or Assembly list. Its bounding X, Y and Z dimensions appear in millimetres.
+2. Click a part in the viewport or Assembly list. Its outline and overall X, Y and Z dimensions appear on the model in millimetres. Turn Dimensions off in the viewport to hide those labels.
 3. Use a checkbox to hide a part, Isolate to focus on it, and Show all to restore hidden or removed parts. Remove only removes it from the project view; it never deletes a source file.
 4. Choose a colour for the selected part, or use Colour by part to assign a distinct palette. Save Project preserves colours, visibility, names, removed parts and source references.
 5. Edit the CadQuery source and export the same STEP/STL path. ModelDesk polls loaded files every 1.4 seconds and reloads changed geometry. Export atomically (temporary file then rename) to avoid reading an unfinished write. If an export fails to load, fix it and export again or use the CLI reload command.
 6. Projects are `.modeldesk.json` manifests with relative source paths. Keep the manifest and models together when moving a project. Model geometry is referenced, not embedded. Save Project also preserves the current camera, grid, axes, projection, exploded amount, section settings and measurements.
+
+Use Measure to pick two points for distance, or choose Angle or Circle and pick three points. For an angle, pick an endpoint, the vertex, and the other endpoint. For a circle, pick three points on its rim; ModelDesk shows diameter and circumference. These are measurements of the displayed mesh, so circle values are approximate and the automatic X/Y/Z labels are bounding sizes, not every feature edge. Snapshots include the dimension labels.
 
 Part identity uses the source file plus mesh order. Colours and visibility persist when the export keeps its body order; inserting or reordering bodies can shift those assignments. STEP assembly hierarchy is retained as a path tooltip; the first version shows a flat part list grouped by source file.
 
@@ -49,8 +51,11 @@ Run the app first. `node cli.cjs help` lists commands. The executable can also b
 ./cli.cjs section off
 ./cli.cjs explode 20
 ./cli.cjs edges on
+./cli.cjs dimensions on
 ./cli.cjs projection orthographic
 ./cli.cjs measure 0 0 0 3 4 0
+./cli.cjs measure angle 1 0 0 0 0 0 0 1 0
+./cli.cjs measure circle 1 0 0 0 1 0 -1 0 0
 ./cli.cjs measure clear
 ./cli.cjs feedback
 ./cli.cjs snapshot /path/to/view.png
@@ -59,9 +64,9 @@ Run the app first. `node cli.cjs help` lists commands. The executable can also b
 ./cli.cjs project /path/to/project.modeldesk.json
 ```
 
-Commands return JSON. Every view/part control waits for the renderer to acknowledge the resulting revision (up to 30 seconds). A successful API write alone is not treated as a successful visual update. `feedback` returns the actual camera position, target, zoom and projection; viewport size; part colours and bounds; visible/removed parts and selection; camera-frustum and section clipping status; actual section coordinate and retained side; measurement endpoints and distance; rendered revision, error state and timestamps. A heartbeat distinguishes an idle viewer from one that is disconnected. `status` includes the full server state and renderer report. `inCameraFrustum` is a bounding-box test, not an occlusion guarantee.
+Commands return JSON. Every view/part control waits for the renderer to acknowledge the resulting revision (up to 30 seconds). A successful API write alone is not treated as a successful visual update. `feedback` returns the actual camera position, target, zoom and projection; viewport size; part colours and bounds; visible/removed parts and selection; camera-frustum and section clipping status; actual section coordinate and retained side; measurement endpoints and distance, angle or fitted circle; rendered revision, error state and timestamps. A heartbeat distinguishes an idle viewer from one that is disconnected. `status` includes the full server state and renderer report. `inCameraFrustum` is a bounding-box test, not an occlusion guarantee.
 
-The CLI covers project/file operations, colours, rename/remove/restore/isolate, named or custom cameras, projection, fit, grid, axes, edges, explode, all section options, part-list search, measurement mode or numeric endpoints, snapshots and printer operations. `controls JSON_OBJECT` batches changes into one rendered update. For example:
+The CLI covers project/file operations, colours, rename/remove/restore/isolate, named or custom cameras, projection, fit, grid, axes, edges, dimension labels, explode, all section options, part-list search, measurement mode or numeric endpoints, snapshots and printer operations. `controls JSON_OBJECT` batches changes into one rendered update. For example:
 
 ```sh
 ./cli.cjs controls '{"grid":false,"axes":false,"view":"front","section":{"enabled":true,"axis":"y","percent":50,"flip":true,"caps":true}}'
@@ -91,7 +96,7 @@ Electron desktop shell; Three.js viewport; OpenCascade via `occt-import-js` for 
 
 Some STEP exports contain named body records that this OpenCascade reader cannot triangulate. ModelDesk reports this as an import error and retains the current assembly when a replacement fails. Export individual STL parts from the source CAD tool to inspect such assemblies.
 
-`npm test` checks control validation and persistence, renderer feedback, STL dimensions, access protection, visibility and colour persistence, reload, and source preservation. Set `MODELDESK_TEST_STEP` to run the optional PetalFlow assembly check. `node tests/desktop-smoke.cjs` exercises the Mac window, real STEP rendering, colour assignment and project save. `node tests/inspection-smoke.cjs` tests the real Electron viewer through CLI commands: all three section axes, grid, camera, measurements, hide/show, saved state and snapshots. `npm run package` creates the Apple Silicon app; `npm run release:mac` creates the DMG and checksum. Set `ELECTRON_ZIP_DIR` to use a directory containing a predownloaded official Electron ZIP when building offline.
+`npm test` checks control validation and persistence, renderer feedback, STL dimensions, access protection, visibility and colour persistence, reload, and source preservation. Set `MODELDESK_TEST_STEP` to run the optional PetalFlow assembly check. `node tests/desktop-smoke.cjs` exercises the Mac window, real STEP rendering, colour assignment and project save. `node tests/dimensions-smoke.cjs` checks selected-part labels, snapshot output and angle measurement. `node tests/inspection-smoke.cjs` tests the real Electron viewer through CLI commands: all three section axes, grid, camera, measurements, hide/show, saved state and snapshots. `npm run package` creates the Apple Silicon app; `npm run release:mac` creates the DMG and checksum. Set `ELECTRON_ZIP_DIR` to use a directory containing a predownloaded official Electron ZIP when building offline.
 
 References: https://github.com/kovacsv/occt-import-js and https://github.com/CrealityOfficial/CrealityPrint . Dependencies retain their own licences. This project has no redistribution licence chosen yet.
 
