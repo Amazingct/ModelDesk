@@ -94,3 +94,5 @@ Electron desktop shell; Three.js viewport; OpenCascade via `occt-import-js` for 
 References: https://github.com/kovacsv/occt-import-js and https://github.com/CrealityOfficial/CrealityPrint . Dependencies retain their own licences. This project has no redistribution licence chosen yet.
 
 See [agent_readme.md](agent_readme.md) for agent workflows and [docs/development.md](docs/development.md) for building, testing and release steps.
+
+To make the CLI and Codex skill available in other chats on this Mac, run `npm run install:agent-tools` from this repository. The reusable skill is versioned at [skills/modeldesk/SKILL.md](skills/modeldesk/SKILL.md). Restart an existing Codex chat if it does not pick up the newly installed skill.

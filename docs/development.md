@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-In another terminal, run `node cli.cjs help`. The server listens only on loopback and gives the app a per-run API token. The token is stored in a user-only runtime file; never add it to Git.
+Run `npm run install:agent-tools` to install the versioned Codex skill and link the CLI in `~/.local/bin`. In another terminal, run `modeldesk help` (or `node cli.cjs help` without installation). The server listens only on loopback and gives the app a per-run API token. The token is stored in a user-only runtime file; never add it to Git.
 
 ## Test
 

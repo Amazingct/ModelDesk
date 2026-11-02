@@ -1,6 +1,6 @@
 # ModelDesk agent guide
 
-ModelDesk is a local Apple Silicon STEP/STL viewer with a command-line interface for collaborating with a human on CAD projects. Read this file before automating the app.
+ModelDesk is a local Apple Silicon STEP/STL viewer with a command-line interface for collaborating with a human on CAD projects. Read this file before automating the app. The reusable Codex skill lives in [skills/modeldesk/SKILL.md](skills/modeldesk/SKILL.md); run `npm run install:agent-tools` after cloning to install that skill and the CLI for other chats on the same Mac.
 
 ## Operating contract
 
