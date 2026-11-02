@@ -16,6 +16,7 @@ Open ModelDesk.app, then open a folder with STEP/STP/STL files. Older `.modeldes
 
 ```sh
 modeldesk folder /absolute/path/to/model-folder
+modeldesk reveal  # opens that folder in Finder
 modeldesk feedback
 modeldesk list
 ```

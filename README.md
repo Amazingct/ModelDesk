@@ -10,7 +10,7 @@ For development: `npm ci`, then `npm start`. Node.js 22.12 or newer is required 
 
 ## Working together
 
-1. Open Folder: choose any folder containing STEP, STP, or STL files. ModelDesk discovers and loads them recursively, including files added since the previous visit. The Project files list lets you browse and reload individual models. You can still open a single model separately.
+1. Open Folder: choose any folder containing STEP, STP, or STL files. ModelDesk discovers and loads them recursively, including files added since the previous visit. The Project files list lets you browse and reload individual models. Show in Finder opens the current project folder directly. You can still open a single model separately.
 2. Click a part in the viewport or Assembly list. Its outline and overall X, Y and Z dimensions appear on the model in millimetres. Turn Dimensions off in the viewport to hide those labels.
 3. Use a checkbox to hide a part, Isolate to focus on it, and Show all to restore hidden or removed parts. Remove only removes it from the project view; it never deletes a source file.
 4. Choose a colour for the selected part, or use Colour by part to assign a distinct palette. For folder projects, ModelDesk saves colours, visibility, names, selections and view settings automatically. Save Project writes immediately.
@@ -39,6 +39,7 @@ Run the app first. `node cli.cjs help` lists commands. The executable can also b
 ```sh
 ./cli.cjs open /path/to/assembly.step --replace
 ./cli.cjs folder /path/to/project
+./cli.cjs reveal  # open the current project folder in Finder
 ./cli.cjs list
 ./cli.cjs hide PART_ID
 ./cli.cjs show PART_ID

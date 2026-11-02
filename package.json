@@ -1,6 +1,6 @@
 {
   "name": "modeldesk",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Local STEP and STL viewer with live CAD iteration and an agent CLI",
   "main": "app/main.cjs",
   "directories": {

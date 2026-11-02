@@ -2,7 +2,7 @@
 const fs=require('fs'),os=require('os'),path=require('path'),readline=require('node:readline');
 const help=`ModelDesk — local CAD collaboration
 Start the Mac app, then use:
-  modeldesk folder DIRECTORY | files | save
+  modeldesk folder DIRECTORY | files | save | reveal
   modeldesk open FILE [--replace] | project LEGACY_FILE.modeldesk.json
   modeldesk list | status | feedback | reload | show-all
   modeldesk hide|show|select|remove|restore|isolate PART_ID_OR_NAME
@@ -35,6 +35,7 @@ let endpoint=cmd,body={},wait=false;
 switch(cmd){
 case'list':case'status':case'feedback':endpoint='state';body=undefined;break;
 case'files':body=undefined;break;
+case'reveal':endpoint='reveal-folder';break;
 case'open':body={path:path.resolve(required()),replace:args.includes('--replace')};wait=true;break;
 case'folder':case'project':body={path:path.resolve(required())};wait=true;break;
 case'save':body=args[0]?{path:path.resolve(args[0])}:{};break;
