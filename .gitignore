@@ -1,6 +1,7 @@
 node_modules/
 dist/
 Print/
+_modeldesk/
 screenshots/
 *.modeldesk.json
 .DS_Store
