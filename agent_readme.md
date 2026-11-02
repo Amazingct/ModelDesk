@@ -22,6 +22,8 @@ modeldesk list
 
 `feedback` reports the camera, grid, axes, projection, selection IDs, visible parts, bounds, section plane, measurement and errors. A control command waits for the viewer to acknowledge it. A stale or missing report means the app may be closed or unresponsive. For large STEP files, `busy` or `pending` means the import is still working even if the parts list is temporarily empty. Do not switch to separate STLs until the import has completed or returned a real error; after an acknowledgment timeout, check `modeldesk status` for parsed parts before assuming failure.
 
+Some STEP files contain named body records but no usable triangles from the bundled OpenCascade reader. When ModelDesk reports this after import completes, use separately exported STL parts if available and explain that the STEP geometry could not be displayed. Do not describe a body count alone as a successful import. A failed replacement keeps the current assembly visible.
+
 For repeated commands, run `modeldesk live` and send one JSON object per line. It keeps a CLI process open and returns a compact confirmation with the same ID. Add `"verbose":true` for the full report.
 
 ```json

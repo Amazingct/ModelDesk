@@ -89,6 +89,8 @@ The printer at the last known address refused the status connection during devel
 
 Electron desktop shell; Three.js viewport; OpenCascade via `occt-import-js` for STEP, running in a worker thread so importing does not block the API; Three.js STLLoader for STL. Everything operates locally after installation.
 
+Some STEP exports contain named body records that this OpenCascade reader cannot triangulate. ModelDesk reports this as an import error and retains the current assembly when a replacement fails. Export individual STL parts from the source CAD tool to inspect such assemblies.
+
 `npm test` checks control validation and persistence, renderer feedback, STL dimensions, access protection, visibility and colour persistence, reload, and source preservation. Set `MODELDESK_TEST_STEP` to run the optional PetalFlow assembly check. `node tests/desktop-smoke.cjs` exercises the Mac window, real STEP rendering, colour assignment and project save. `node tests/inspection-smoke.cjs` tests the real Electron viewer through CLI commands: all three section axes, grid, camera, measurements, hide/show, saved state and snapshots. `npm run package` creates the Apple Silicon app; `npm run release:mac` creates the DMG and checksum. Set `ELECTRON_ZIP_DIR` to use a directory containing a predownloaded official Electron ZIP when building offline.
 
 References: https://github.com/kovacsv/occt-import-js and https://github.com/CrealityOfficial/CrealityPrint . Dependencies retain their own licences. This project has no redistribution licence chosen yet.
