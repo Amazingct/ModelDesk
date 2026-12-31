@@ -19,6 +19,8 @@ In another terminal run `node cli.cjs tabs list`, then `node cli.cjs feedback`. 
 
 ## Compile, install and package manually
 
+The source installer (`bash install.sh`) builds in a private temporary directory and removes it on exit, including on failure. The manual workflow below keeps the package in `dist` for disk image creation. macOS may list this extra copy in the app launcher while it exists.
+
 After `npm ci`, run the desired steps from the project root.
 
 ```sh

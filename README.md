@@ -45,6 +45,8 @@ Look for `ready: true`, `stale: false`, `pending: false` and no renderer error. 
 
 **Updating** — Save your work and quit ModelDesk with ⌘Q. In a clean checkout, run `git pull --ff-only` followed by `bash install.sh`. For a downloaded copy, repeat the source download and installation. The local build is not Developer ID signed or notarized. See [development and packaging](docs/development.md) to run from source, test, build just the app or create a local DMG.
 
+The installer removes its temporary build on exit so macOS only needs to list the installed app. Manual release builds in `dist` are kept.
+
 ## Test a new Mac
 
 Run `bash install.sh --verify` instead of the basic installer to run the full local checks before and after launch. The tests use temporary projects and generated geometry. A final check opens a test board in the installed app, verifies both drawings, ERC, DRC and the 3D board dimensions, then closes its test tab. They open several short-lived test viewers in sequence and leave your installed app ready. To repeat the tests with a development Node installation, run `npm run verify`.

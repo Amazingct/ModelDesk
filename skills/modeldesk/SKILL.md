@@ -20,6 +20,8 @@ modeldesk feedback
 
 `start` opens an installed app or reuses the running one. Before reporting success check `ready: true`, `pending: false`, `stale: false` and no renderer error. An empty tab is normal before a model is opened. Use `modeldesk status` for an import taking longer than the startup wait.
 
+`bash install.sh` builds the app in a temporary directory and removes that directory on exit. Verify the installed copy with `modeldesk feedback`. Standalone `npm run package` builds stay in `dist` for release work and may appear as another app in macOS.
+
 ## Operate the viewer
 
 Use `modeldesk` for ModelDesk work, even when the workspace is outside the app repository. The app can display STEP assemblies and STLs; the CLI controls the same live viewer and reports what actually rendered. Do not start with mouse, keyboard, or screen recording for supported actions.

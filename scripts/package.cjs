@@ -2,9 +2,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
+const dist = process.env.MODELDESK_INSTALL_BUILD_DIR || path.join(root, 'dist');
 
 function appIcon() {
-  const dist = path.join(root, 'dist');
   const dir = path.join(dist, 'ModelDesk.iconset');
   const icon = path.join(dist, 'ModelDesk.icns');
   fs.mkdirSync(dir, {recursive:true});
@@ -34,7 +34,7 @@ async function build() {
   const { packager } = await import('@electron/packager');
   const [directory] = await packager({
     dir: root, name: 'ModelDesk', platform: 'darwin', arch: process.arch,
-    asar: false, out: path.join(root, 'dist'), overwrite: true,
+    asar: false, out: dist, overwrite: true,
     appBundleId: 'io.aceembedded.modeldesk', icon: appIcon(),
     extendInfo: { NSCameraUsageDescription: 'ModelDesk uses your camera to view and capture object references for CAD modelling.' },
     electronZipDir: process.env.ELECTRON_ZIP_DIR,

@@ -21,11 +21,13 @@ else
   arch=x64
   digest=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272
 fi
+# Keep the installer copy out of the checkout, where macOS can index it
+# as a second application. Only remove this run's private staging folder.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/modeldesk-install.XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
 if ! command -v npm >/dev/null || ! command -v node >/dev/null ||
    ! node -e 'const [major,minor]=process.versions.node.split(".").map(Number);
      process.exit(process.arch === process.argv[1] && (major>22 || (major===22 && minor>=12)) ? 0 : 1)' "$arch"; then
-  tmp=$(mktemp -d "${TMPDIR:-/tmp}/modeldesk-node.XXXXXXXX")
-  trap 'rm -rf "$tmp"' EXIT
   version=v24.24.0
   archive="node-$version-darwin-$arch"
   echo "Downloading the temporary Node.js $version build tool for $arch..."
@@ -40,5 +42,6 @@ echo "Building ModelDesk for $arch with Node $(node -v)..."
 node scripts/ensure-kicad.cjs
 npm ci --include=dev --include=optional --no-fund --no-audit
 if [[ "${1:-}" == --verify ]]; then npm run verify; fi
+export MODELDESK_INSTALL_BUILD_DIR="$tmp/build"
 npm run package
 node scripts/install-mac.cjs "$@"

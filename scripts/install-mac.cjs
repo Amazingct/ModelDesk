@@ -3,7 +3,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { checkDestinations, installTools, command, userApp, systemApp } = require('./install-agent-tools.cjs');
 const { readRuntime } = require('../app/runtime.cjs');
-const source = path.resolve(__dirname, '../dist/ModelDesk-darwin-' + process.arch, 'ModelDesk.app');
+const dist = process.env.MODELDESK_INSTALL_BUILD_DIR || path.resolve(__dirname, '../dist');
+const source = path.join(dist, 'ModelDesk-darwin-' + process.arch, 'ModelDesk.app');
 let app = fs.existsSync(userApp) || !fs.existsSync(systemApp) || process.env.MODELDESK_RUNTIME_DIR
   ? userApp : systemApp;
 
@@ -61,6 +62,7 @@ async function main() {
   installTools(app);
   const env = { ...process.env };
   delete env.MODELDESK_TAB_ID;
+  delete env.MODELDESK_INSTALL_BUILD_DIR;
   const cli = (...args) => JSON.parse(execFileSync(command, args, { env, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }));
   const { tabId } = cli('start');
   const tabs = cli('tabs', 'list');

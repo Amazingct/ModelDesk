@@ -47,6 +47,8 @@ modeldesk feedback
 
 Use `"$HOME/.local/bin/modeldesk"` in shells that reset PATH. `start` reuses a running app. Expect a tab ID, `ready: true`, `pending: false`, `stale: false` and no renderer error. A fresh tab can have zero parts. If loading, check `modeldesk status` and wait for `busy` to clear. Report the actual failure if verification fails.
 
+The installer removes its temporary build on exit. Verify the installed copy using the CLI. Manual packages created by `npm run package` stay in `dist`.
+
 The installer writes `modeldesk/SKILL.md` in each of these skill directories.
 
 - [Claude Code](https://code.claude.com/docs/en/skills) uses `~/.claude/skills` or `$CLAUDE_CONFIG_DIR/skills`.
