@@ -7,6 +7,7 @@
     <div class="menu-surface"><span class="menu-label">PROJECT</span><button id="folder" class="" ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11H3V7Z"/></svg>Open folder…</button><button id="openBoard"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></svg>Open KiCad…</button><button id="linkBoard" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></svg>Link board to assembly…</button><button id="open" class="" ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add models…</button><button id="project" class="" ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5V3Z"/><path d="M14 3v6h5M8 13h8M8 17h6"/></svg>Open saved project…</button><hr><button id="revealFolder" class="" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>Show in Finder</button><button id="save" class="" ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/></svg>Save project</button></div>
   </details>
   <span id="liveStatus" class="live"><i></i><span>Ready</span></span>
+  <button id="boardPicker" hidden aria-expanded="false" aria-controls="boardPanel" title="Linked boards and placement">Boards</button>
   <nav id="boardModes" aria-label="Project views" hidden><button data-mode="schematic">Schematic</button><button data-mode="layout">Layout</button><button data-mode="3d">3D model</button></nav>
   <div class="header-actions"><button id="boardHealth" hidden>Checks</button><button id="webcamToggle" class="quiet" ><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3V7Z"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button></div>
 </header>
@@ -77,8 +78,20 @@
     <div id="paperZoom"><button id="zoomOut" aria-label="Zoom out">−</button><output id="zoomValue">100%</output><button id="zoomIn" aria-label="Zoom in">+</button><button id="fitPaper">Fit</button></div>
   </div>
 </section>
+<aside id="boardPanel" hidden aria-label="Linked boards">
+  <div class="report-head"><h2>Linked boards</h2><button id="anotherBoard" class="quiet">+ Link board…</button></div>
+  <div id="linkedBoards"></div>
+  <form id="boardPlacement">
+    <div class="placement-heading"><h3>Board placement</h3><button type="button" class="quiet" id="zeroPlacement">Zero all</button></div>
+    <div id="placementFields"></div>
+    <div id="placementOrigin" class="small muted"></div>
+    <div class="board-buttons"><button id="applyPlacement" class="accent">Apply</button><button id="fitBoards" type="button">Fit all</button></div>
+  </form>
+  <div class="board-buttons"><button id="refreshSelected">Refresh board</button><button id="unlinkBoard" class="danger-quiet">Unlink…</button></div>
+  <div id="boardNotice" role="status"></div>
+</aside>
 <aside id="boardReport" aria-label="KiCad checks" hidden>
-  <div class="report-head"><h2>Design checks</h2><button class="icon-button" id="hideReport" aria-label="Close checks">×</button></div>
+  <div class="report-head"><h2 id="checkHeading">Design checks</h2><button class="icon-button" id="hideReport" aria-label="Close checks">×</button></div>
   <button class="accent full-width" id="runChecks">Run ERC and DRC</button>
   <div id="ruleSummary" aria-live="polite"></div><div id="ruleIssues"></div>
 </aside>

@@ -82,6 +82,26 @@ modeldesk --tab ID feedback
 - Check `modeldesk --tab ID kicad status` for `renderMode`. In `detailed` mode the live board shows outer copper, pads, vias, translucent mask, silkscreen and available component colors. Check `feedback.parts[].material.vertexColors` for multicolor components and `opacity` for mask layers. A solid color overrides face colors. Use `modeldesk --tab ID color PART_ID '#ffffff'` to restore them.
 - In `step` mode check `warnings` for the detail failure. The generated mechanical STEP stays separate from the temporary display mesh. Use `kicad refresh` to retry. Older installations without `renderMode` only show the mechanical export.
 
+### Multiple live boards in one tab
+
+Start with the KiCad project or mechanical folder. Use **Boards → + Link board** or the project menu’s **Link board to assembly**. Repeat `kicad link FILE` for each additional design. Each link gets a collapsible Assembly group. One design can be linked once. Same-named designs in separate folders are supported. New boards are placed beside existing boards with a 10 mm gap. Verify the intended placement before checking fit.
+
+```sh
+modeldesk --tab ID kicad link /path/to/other.kicad_pcb
+modeldesk --tab ID kicad list
+# Use actual IDs from the list.
+modeldesk --tab ID kicad select pcb-2
+modeldesk --tab ID kicad place 0 0 15 0 0 90 pcb-2
+modeldesk --tab ID kicad view 3d
+modeldesk --tab ID view fit
+modeldesk --tab ID feedback
+```
+
+- `kicad place X Y Z RX RY RZ [BOARD_ID]` sets absolute assembly placement, defaulting to the selected board. Rotations in degrees around fixed X, Y, Z axes at the exported origin precede translation in mm. The local STEP and KiCad design retain their coordinates. Use **Boards → Apply** for the same operation.
+- Inspect all `feedback.kicadBoards` for `syncing`, `errors`, `warnings` and `renderMode`. `feedback.kicad` remains the selected design. Match `parts[].boardId` and `groups[].boardId`, use part IDs for repeated names and verify bounds and visibility. Board group membership follows the design. `drawing.boardId` identifies the displayed sheet or layout.
+- Select the board before running `kicad status`, `kicad refresh`, `kicad check`, `kicad origin` or changing drawing views. Other boards continue syncing. `reload` refreshes all. Checks cover each project individually. `kicad unlink BOARD_ID` removes the link and its preview while keeping the design files. Links, origins, placements and active design persist in the assembly's `_modeldesk/project.json` using relative paths. Keep linked folders together when moving projects.
+- API: `GET /api/kicad/list`, POST `/api/kicad/select` and `/api/kicad/unlink` with `{id}`, POST `/api/kicad/place` with `{id,position:[x,y,z],rotation:[rx,ry,rz]}`. Verify with `npm run test:kicad`.
+
 ## Live Python previews
 
 When generating models with CadQuery, show completed stages with the installed helper. Use the user's existing CadQuery Python environment. Set `PYTHONPATH="$HOME/.local/share/modeldesk${PYTHONPATH:+:$PYTHONPATH}"` and `MODELDESK_TAB_ID` in that process. Use a dedicated preview path inside the open project, keep it separate from production exports and never overwrite a user's source. Read [the live preview guide](https://github.com/Amazingct/ModelDesk/blob/main/docs/live-preview.md) for a runnable example.

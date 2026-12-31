@@ -5,9 +5,9 @@ const run = promisify(require('node:child_process').execFile);
 const { locate, cliEnvironment } = require('./kicad-cli.cjs');
 const extensions = /\.kicad_(pro|pcb|sch)$/i;
 let executable;
-function project(file) {
+function project(file, restoring = false) {
   const source = path.resolve(file);
-  if (!extensions.test(source) || !fs.statSync(source).isFile()) throw Error('Choose a KiCad project, board or schematic');
+  if (!extensions.test(source) || (!restoring && !fs.statSync(source).isFile())) throw Error('Choose a KiCad project, board or schematic');
   return source;
 }
 function discover(folder) {
@@ -44,10 +44,11 @@ function issues(data) {
   return entries.filter(v => !v.excluded).map(({type,severity,description,items}) => ({type,severity,description,items}));
 }
 
-function createProject({ source, folder, origin, onChange, onBoard }) {
-  const base = project(source).replace(extensions, '');
+function createProject({ source, folder, origin, id, restoring, onChange, onBoard }) {
+  const base = project(source,restoring).replace(extensions, '');
   const board = base + '.kicad_pcb', schematic = base + '.kicad_sch';
-  const out = path.join(folder,'_modeldesk','KiCad');
+  // Preserve the original single-board STEP path for older project settings.
+  const out = path.join(folder,'_modeldesk','KiCad',id && id !== 'pcb-1' ? id : '');
   const step = path.join(out, path.basename(base) + '.step');
   const controller = new AbortController();
   const state = { source, name:path.basename(base), board:null, schematic:null, step:null,

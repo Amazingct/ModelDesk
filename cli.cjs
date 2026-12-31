@@ -10,6 +10,8 @@ const help=`ModelDesk — local CAD viewer
   modeldesk open FILE [--replace] | project LEGACY_FILE.modeldesk.json
   modeldesk kicad open FILE | link FILE | status | refresh | check [all|erc|drc]
   modeldesk kicad view schematic|layout|3d | origin X_MM Y_MM
+  modeldesk kicad list | select BOARD_ID | unlink BOARD_ID
+  modeldesk kicad place X_MM Y_MM Z_MM RX_DEG RY_DEG RZ_DEG [BOARD_ID]
   modeldesk list | status | feedback | reload | show-all
   modeldesk hide|show|select|remove|restore|isolate PART_ID_OR_NAME
   modeldesk select PART_ID_OR_NAME --add  # add/remove from selection
@@ -95,14 +97,19 @@ case'files':body=undefined;break;
 case'reveal':endpoint='reveal-folder';break;
 case'kicad':{
  const op=required();
- if(!['open','link','status','check','view','origin','refresh'].includes(op))throw Error('Run modeldesk help for KiCad commands');
+ if(!['open','link','status','check','view','origin','refresh','list','select','unlink','place'].includes(op))throw Error('Run modeldesk help for KiCad commands');
  endpoint='kicad/'+op;
  if(op==='open'||op==='link')body={path:path.resolve(required(1))};
- if(op==='status')body=undefined;
+ if(op==='status'||op==='list')body=undefined;
+ if(op==='select'||op==='unlink')body={id:required(1)};
+ if(op==='place'){
+  const values=[1,2,3,4,5,6].map(i=>Number(required(i)));
+  body={position:values.slice(0,3),rotation:values.slice(3),id:args[7]};
+ }
  if(op==='check')body={kind:args[1]||'all'};
  if(op==='view')body={view:required(1)};
  if(op==='origin')body={x:Number(required(1)),y:Number(required(2))};
- wait=!['status','check'].includes(op);break;
+ wait=!['status','list','check'].includes(op);break;
 }
 case'open':if(/\.kicad_(pro|sch|pcb)$/i.test(required()))endpoint='kicad/open';body={path:path.resolve(required()),replace:args.includes('--replace')};wait=true;break;
 case'folder':case'project':body={path:path.resolve(required())};wait=true;break;
@@ -132,10 +139,10 @@ function awaitingDrawing(s) {
  const board=s.kicad;
  if(!board||board.view==='3d'||board.errors?.length)return false;
  const drawing=s.renderer?.drawing;
- return !drawing?.ready||drawing.view!==board.view||drawing.revision!==board.revision;
+ return !drawing?.ready||drawing.boardId!==board.id||drawing.view!==board.view||drawing.revision!==board.revision;
 }
 if(wait){const revision=result.state?.revision??result.revision,controlsRevision=result.controlsRevision,partCount=result.state?.parts?.length??result.parts?.length??0;const waitMs=['open','folder','project','reload','kicad'].includes(cmd)&&partCount>100?120000:30000;const deadline=Date.now()+waitMs;let observed;while(Date.now()<deadline){const current=await api('state');observed=current.renderer;if(awaitingDrawing(current))observed=null;if(observed?.ready&&(revision===undefined||observed.appliedRevision>=revision)&&(controlsRevision===undefined||observed.appliedControlsRevision>=controlsRevision)&&Date.now()-observed.lastSeen<5000)break;await new Promise(r=>setTimeout(r,100))}if(!observed?.ready||(revision!==undefined&&observed.appliedRevision<revision)||(controlsRevision!==undefined&&observed.appliedControlsRevision<controlsRevision)||Date.now()-observed.lastSeen>=5000)throw Error(`Change saved, but the viewer did not confirm it within ${waitMs/1000} seconds. `+(observed?.error||'Check that ModelDesk is open.'));result={ok:true,tabId:r.id||null,renderer:observed,...(result.kicad||result.state?.kicad?{kicad:result.kicad||result.state.kicad}:{})}}
-if(cmd==='list'){if(!result.parts.length&&result.busy?.length)throw Error('STEP/STL import is still running; wait for modeldesk status to show no busy files before judging part count');if(!result.parts.length&&result.lastError)throw Error(result.lastError);result=result.parts}if(cmd==='feedback'){const pending=!!result.busy.length||!!result.kicad?.syncing||awaitingDrawing(result)||result.revision>result.renderer?.appliedRevision;result={...(result.renderer||{}),tabId:result.tabId||r.id||null,ready:!!result.renderer?.ready&&!pending,webcam:result.webcam,build:result.build,kicad:result.kicad,available:!!result.renderer,stale:!result.renderer||Date.now()-result.renderer.lastSeen>5000,pending,importing:result.busy,importErrors:result.importErrors,lastError:result.lastError}};
+if(cmd==='list'){if(!result.parts.length&&result.busy?.length)throw Error('STEP/STL import is still running; wait for modeldesk status to show no busy files before judging part count');if(!result.parts.length&&result.lastError)throw Error(result.lastError);result=result.parts}if(cmd==='feedback'){const pending=!!result.busy.length||!!result.kicadBoards?.some(b=>b.syncing)||awaitingDrawing(result)||result.revision>result.renderer?.appliedRevision;result={...(result.renderer||{}),tabId:result.tabId||r.id||null,ready:!!result.renderer?.ready&&!pending,webcam:result.webcam,build:result.build,kicad:result.kicad,kicadBoards:result.kicadBoards,available:!!result.renderer,stale:!result.renderer||Date.now()-result.renderer.lastSeen>5000,pending,importing:result.busy,importErrors:result.importErrors,lastError:result.lastError}};
 return result;
 }
 function compact(output){if(!output||typeof output!=='object')return output;const r=output.renderer||output;if(!r.camera)return output;return {tabId:output.tabId||r.tabId,ready:r.ready,pending:r.pending,importing:r.importing,importErrors:r.importErrors,lastError:r.lastError,appliedRevision:r.appliedRevision,appliedControlsRevision:r.appliedControlsRevision,error:r.error,camera:r.camera,grid:r.grid,axes:r.axes,dimensions:r.dimensions,selectedPartDimensions:r.selectedPartDimensions,section:r.section,selection:r.selection,selectionIds:r.selectionIds,groups:r.groups,visibleParts:r.parts?.filter(p=>p.visible).map(p=>p.name),assemblyBounds:r.assemblyBounds,measurement:r.measurement}}

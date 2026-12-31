@@ -13,6 +13,7 @@ function action(element, fn) {
     try { await fn(); }
     catch (error) {
       $('status').textContent = error.message;
+      if (!$('boardPanel').hidden) $('boardNotice').textContent = error.message;
       if (!$('boardReport').hidden) $('ruleSummary').textContent = error.message;
     }
   };
@@ -24,11 +25,110 @@ async function pick(link) {
 }
 for (const id of ['emptyBoard','openBoard']) action($(id), () => pick(false));
 action($('linkBoard'), () => pick(true));
-action($('boardRefresh'), () => call('refresh', {}));
+action($('boardRefresh'), () => call('refresh', {id:board.id}));
 action($('boardHealth'), () => { $('boardReport').hidden = !$('boardReport').hidden; });
 action($('hideReport'), () => { $('boardReport').hidden = true; });
-action($('runChecks'), () => call('check', { kind:'all' }));
+action($('runChecks'), () => call('check', { kind:'all', id:board.id }));
 for (const el of document.querySelectorAll('[data-mode]')) action(el, () => call('view',{view:el.dataset.mode}));
+
+const panel = $('boardPanel');
+const fields = [];
+let placementKey, listKey, unlinkId;
+for (const [kind, unit] of [['Position','mm'],['Rotation','°']]) {
+  const row = text('div','','placement-row');
+  row.append(text('span',kind+' ('+unit+')'));
+  for (const axis of ['X','Y','Z']) {
+    const label = text('label',axis);
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.required = true;
+    input.setAttribute('aria-label',kind+' '+axis);
+    fields.push(input);
+    label.append(input);
+    row.append(label);
+  }
+  $('placementFields').append(row);
+}
+function resetUnlink() {
+  unlinkId = null;
+  $('unlinkBoard').textContent = 'Unlink…';
+  $('boardNotice').textContent = '';
+}
+function showPanel(open) {
+  resetUnlink();
+  panel.hidden = !open;
+  $('boardPicker').setAttribute('aria-expanded',String(open));
+  if (open) {
+    $('boardReport').hidden = true;
+    fields.forEach((input,i) => input.value = [...board.position,...board.rotation][i]);
+  }
+}
+action($('boardPicker'), () => showPanel(panel.hidden));
+action($('anotherBoard'), () => pick(true));
+action($('refreshSelected'), () => call('refresh',{id:board.id}));
+action($('fitBoards'), () => window.modeldesk.api('view',{view:'fit'}));
+action($('zeroPlacement'), () => fields.forEach(input => input.value = 0));
+action($('unlinkBoard'), async () => {
+  if (unlinkId !== board.id) {
+    unlinkId = board.id;
+    $('unlinkBoard').textContent = 'Confirm unlink';
+    $('boardNotice').textContent = 'Remove this board from the assembly? Its KiCad files will stay on disk.';
+    return;
+  }
+  await call('unlink',{id:board.id});
+  resetUnlink();
+});
+$('boardPlacement').onsubmit = async event => {
+  event.preventDefault();
+  resetUnlink();
+  const values = fields.map(el => el.valueAsNumber);
+  try {
+    await call('place',{id:board.id,position:values.slice(0,3),rotation:values.slice(3)});
+    await call('view',{view:'3d'});
+    await window.modeldesk.api('view',{view:'fit'});
+  } catch (e) { $('boardNotice').textContent = e.message; }
+};
+window.addEventListener('pointerdown',e => {
+  if (!panel.hidden && !panel.contains(e.target) && !$('boardPicker').contains(e.target)) showPanel(false);
+});
+window.addEventListener('keydown',e => {
+  if (e.key === 'Escape' && !panel.hidden) { showPanel(false); $('boardPicker').focus(); }
+});
+function renderBoards({kicadBoards:boards}) {
+  const picker = $('boardPicker');
+  picker.hidden = !board;
+  if (!board) { showPanel(false); placementKey = listKey = null; return; }
+  picker.textContent = 'Boards · '+boards.length+' ▾';
+  picker.setAttribute('aria-label','Linked boards, '+boards.length+'. Active '+board.name+' '+board.id);
+  picker.title = 'Active board · '+board.name+' ('+board.id+')';
+  picker.classList.toggle('sync-error',boards.some(b => b.errors.length));
+  $('anotherBoard').disabled = $('linkBoard').disabled;
+  $('refreshSelected').disabled = $('unlinkBoard').disabled = board.syncing || board.checking;
+  $('applyPlacement').disabled = board.syncing;
+  const next = JSON.stringify([board.id,board.source,board.position,board.rotation,board.origin]);
+  if (placementKey !== next) {
+    placementKey = next;
+    resetUnlink();
+    fields.forEach((input,i) => input.value = [...board.position,...board.rotation][i]);
+    $('placementOrigin').textContent = 'Rotate about the KiCad export origin ('+board.origin.join(', ')+' mm), then translate.';
+  }
+  const rows = boards.map(b => [b.id,b.name,b.source,b.syncing,b.errors.length,b.warnings.length,b.checking,b.id === board.id]);
+  const nextList = JSON.stringify(rows);
+  if (nextList === listKey) return;
+  listKey = nextList;
+  $('linkedBoards').replaceChildren(...boards.map(b => {
+    const row = text('button','','board-choice');
+    row.title = b.source;
+    const status = b.syncing ? 'Syncing…' : b.checking ? 'Checking…' : b.errors.length ? 'Sync error' :
+      b.warnings.length ? 'Warnings' : 'Synced';
+    row.dataset.health = b.errors.length ? 'error' : b.warnings.length ? 'warning' : 'ok';
+    row.setAttribute('aria-pressed',String(b.id === board.id));
+    row.append(text('strong',b.name), text('small',b.id+' · '+status));
+    action(row, () => call('select',{id:b.id}));
+    return row;
+  }));
+}
 
 function position() {
   image.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + zoom + ')';
@@ -66,14 +166,14 @@ window.addEventListener('keydown', e => {
 });
 
 function confirmDrawing(status) {
-  window.drawingStatus = status;
+  window.drawingStatus = {...status,boardId:board.id};
   window.modeldesk.api('feedback', window.modeldesk.feedback()).catch(() => {});
 }
 async function draw(view, index, request) {
   const label = (view === 'layout' ? board.layers : board.sheets)[index];
   let url;
   try {
-    const {svg} = await call('drawing/' + view + '/' + index);
+    const {svg} = await call('drawing/' + view + '/' + index + '?id=' + encodeURIComponent(board.id));
     if (key !== request) return;
     // Keep file content in an image document, never inject project SVG into the UI.
     url = URL.createObjectURL(new Blob([svg], { type:'image/svg+xml' }));
@@ -133,7 +233,7 @@ async function showReport() {
     issues.append(warnings);
   }
   if (!checks) return;
-  const reports = await call('reports');
+  const reports = await call('reports?id=' + encodeURIComponent(board.id));
   if (id !== reportId) return;
   for (const [type, items] of Object.entries(reports)) {
     issues.append(text('h3',type.toUpperCase() + ' · ' + items.length));
@@ -148,7 +248,8 @@ async function showReport() {
 function render(state) {
   board = state.kicad;
   const drawing = !!board && board.view !== '3d';
-  $('linkBoard').disabled = !state.folder || !!board;
+  $('linkBoard').disabled = !state.folder || state.kicadBoards.some(b => b.syncing || b.checking);
+  renderBoards(state);
   $('boardDesk').hidden = !drawing;
   document.body.classList.toggle('drawing-mode',drawing);
   document.querySelector('main').inert = drawing || document.body.classList.contains('welcome');
@@ -168,7 +269,8 @@ function render(state) {
     mode.disabled = type === 'schematic' && !board.schematic || type === 'layout' && !board.board;
   }
   $('boardType').textContent = 'KICAD ' + (board.version || '');
-  $('boardTitle').textContent = board.name;
+  $('boardTitle').textContent = state.kicadBoards.length > 1 ? board.name+' · '+board.id : board.name;
+  $('checkHeading').textContent = state.kicadBoards.length > 1 ? board.name + ' · ' + board.id : 'Design checks';
   $('boardFile').textContent = (board.view === 'layout' ? board.board : board.schematic)?.split('/').pop() || '';
   $('boardRefresh').disabled = $('runChecks').disabled = board.syncing || board.checking;
   $('runChecks').textContent = board.checking ? 'Checking…' : 'Run ' + [board.schematic && 'ERC',board.board && 'DRC'].filter(Boolean).join(' and ');

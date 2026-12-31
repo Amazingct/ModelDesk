@@ -27,6 +27,17 @@ module.exports = function verifyInstalledKiCad(cli) {
     assert.equal(report.kicad.renderMode, 'detailed');
     assert.ok(report.parts.some(p => p.name === 'Front silkscreen' && p.visible));
     assert.ok(report.parts.some(p => p.visible && Math.abs(p.bounds.size[0]-40)<.02));
+    const second = path.join(root,'Other');
+    fs.mkdirSync(second);
+    const file = path.join(second,'Board.kicad_pcb');
+    fs.writeFileSync(file,board(46));
+    const linked = inTab('kicad','link',file);
+    assert.equal(linked.kicad.renderMode,'detailed');
+    const placed = inTab('kicad','place','50','0','8','0','0','90',linked.kicad.id);
+    assert.ok(placed.renderer.parts.some(p=>p.boardId===linked.kicad.id && p.visible && Math.abs(p.bounds.size[1]-46)<.02));
+    assert.ok(placed.renderer.parts.some(p=>p.boardId===opened.kicad.id && p.visible && Math.abs(p.bounds.size[0]-40)<.02));
+    assert.equal(inTab('feedback').kicadBoards.length,2);
+    console.log('Installed multi-board assembly verified with two independent, same-name KiCad projects.');
     console.log('Installed app verified with KiCad ' + opened.kicad.version + ', both drawings, ERC, DRC and a 40 mm 3D board.');
   } finally {
     if (tab) cli('tabs','close',tab);

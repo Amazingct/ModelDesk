@@ -15,7 +15,7 @@ function describe(tab) {
   const project = state.folder || state.sources.length || state.projectFile;
   return {
     id: tab.id, label: tab.label, title: project ? state.name : tab.label || 'New tab',
-    kind: state.kicad ? 'kicad' : 'cad', folder: state.folder, active: tab === active, dirty: state.dirty, busy: !!(state.busy.length || state.kicad?.syncing),
+    kind: state.kicad ? 'kicad' : 'cad', folder: state.folder, active: tab === active, dirty: state.dirty, busy: !!(state.busy.length || state.kicadBoards.some(b => b.syncing || b.checking)),
   };
 }
 function getTab(id) {

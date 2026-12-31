@@ -21,9 +21,13 @@ Run `modeldesk --tab ID kicad status` to see `renderMode`. Expect `detailed` aft
 
 ## Combine electronics and mechanical CAD
 
-Open the mechanical project folder first. If the PCB is elsewhere, choose **Link board to assembly** from the project-name menu. This stores a relative reference in `_modeldesk/project.json`. Keep the KiCad and mechanical folders together when moving the project. One board can be linked per project. Open another tab for a second board.
+Open the mechanical project folder first. If the PCB is elsewhere, choose **Link board to assembly** from the project-name menu. This stores a relative reference in `_modeldesk/project.json`. Keep the KiCad and mechanical folders together when moving the project. You can also start from an open PCB. Use **Boards → + Link board** for each additional design. Select an entry in **Boards** to switch the schematic, layout, checks and manual refresh target. All boards remain in the shared 3D scene. Each has its own collapsible Assembly group and visibility checkbox. A board with a failed refresh may still show its previous mesh. Check the status of each entry.
 
-The STEP file goes under `_modeldesk/KiCad/` in the open folder. The default KiCad origin is (0, 0) mm. To align a board with an enclosure, use `kicad origin X Y` in KiCad millimeters and verify 3D bounds. The command shifts the generated STEP and its preview together. The example uses (100, 80) mm. KiCad's increasing board Y direction maps to negative CAD Y. Adjust the mechanical source for other rotations and offsets.
+Additional boards initially sit beside the existing boards with a 10 mm gap. This is a starting arrangement for review. In **Boards**, enter the position in millimetres and X, Y, Z rotations in degrees, then choose **Apply**. Rotations use right-handed fixed assembly axes in X, Y, Z order about the board's exported origin. Translation follows rotation. **Zero all** prepares an identity placement, which can overlap other boards. Use **Apply** to commit it. **Unlink** removes the selected board from this assembly and stops its watcher. KiCad source files are left intact.
+
+ModelDesk saves relative links, placements, the active board, view and collapsed groups in the assembly's `_modeldesk/project.json`. Existing single-board settings load automatically. Keep the folders together when moving an assembly. A design can be linked once per assembly. Matching project, schematic and PCB filenames in the same folder identify the same design. Separate folders can use identical filenames. Each generated STEP uses that board's local export origin. Assembly placement affects the viewer, measurements and exported individual parts. It does not alter KiCad files or the local STEP. KiCad checks apply to one design at a time and do not check clearance between boards.
+
+The STEP file goes under `_modeldesk/KiCad/` in the open folder. The default KiCad origin is (0, 0) mm. To align a board with an enclosure, use `kicad origin X Y` in KiCad millimeters and verify 3D bounds. The command shifts the generated STEP and its preview together. The example uses (100, 80) mm. KiCad's increasing board Y direction maps to negative CAD Y. Use **Boards** or `kicad place` for 3D offsets and rotations.
 
 ```bash
 modeldesk tabs new "Enclosure"
@@ -35,6 +39,23 @@ modeldesk --tab tab-2 kicad view 3d
 modeldesk --tab tab-2 view fit
 modeldesk --tab tab-2 feedback
 ```
+
+### Multiple boards in the same tab
+
+```bash
+modeldesk --tab tab-2 kicad link "/absolute/path/to/display.kicad_pro"
+modeldesk --tab tab-2 kicad list
+# Use the IDs returned above. Move the second board 20 mm along Z and rotate it 90° around Z.
+modeldesk --tab tab-2 kicad place 0 0 20 0 0 90 pcb-2
+modeldesk --tab tab-2 view fit
+modeldesk --tab tab-2 kicad select pcb-1
+modeldesk --tab tab-2 kicad check all
+modeldesk --tab tab-2 feedback
+```
+
+`kicad status`, `view`, `origin`, `refresh` and `check` under the KiCad command target the selected board. `kicad place X Y Z RX RY RZ [BOARD_ID]` accepts an optional board ID and sets absolute placement. `kicad unlink BOARD_ID` requires an explicit ID. `reload` refreshes all boards and mechanical files.
+
+The local API exposes `GET /api/kicad/list` with `kicad` (active design) and `kicadBoards` (all projects). POST `/api/kicad/select` or `/api/kicad/unlink` with `{id}`, and `/api/kicad/place` with `{id,position:[x,y,z],rotation:[rx,ry,rz]}`. Use `parts[].boardId` and `groups[].boardId` for disambiguation. Select parts by ID when multiple boards have a part with the same name.
 
 ## Agent workflow
 

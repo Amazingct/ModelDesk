@@ -283,7 +283,7 @@ dialog::backdrop { background: #080d17b0; backdrop-filter: blur(5px); }
 .group-header.contains-selection .count,.group-header.selected .count{color:#c0d7ff;white-space:nowrap}
 .group-header button{background:none;border:0;padding:2px;min-height:24px}
 .group-header input{flex:none;width:13px;height:13px;margin:0;accent-color:#92b6f3}
-.group-header .group-name{min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px}
+.group-header .group-name{display:block;min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12px}
 .group-disclosure,.group-more{flex:none;width:19px;color:#a8b7ca}
 .group-children{padding:3px 2px 3px 13px;border-top:1px solid var(--border,#303944)}
 .group-children .part{padding-left:4px}

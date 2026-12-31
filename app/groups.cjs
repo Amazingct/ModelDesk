@@ -38,6 +38,7 @@ function changeGroup(state, body) {
     state.groups.push(group);return group;
   }
   const group = resolveGroup(state, body.id);
+  if (group.boardId && ['rename','add','subtract','delete'].includes(action)) throw Error('Linked board membership follows the KiCad project');
   if (action === 'rename') group.name = groupName(state, body.name, group.id);
   else if (action === 'add' || action === 'subtract') {
     const ids = resolveParts(state, body.parts ?? state.selectionIds);
@@ -64,7 +65,7 @@ function changeGroup(state, body) {
 // File-relative references keep groups valid when a project folder is moved.
 // As with per-part settings, identity within a source is its imported mesh index.
 function saveGroups(state, root) {
-  return state.groups.map(g => ({id:g.id,name:g.name,collapsed:g.collapsed,members:g.partIds.map(id => {
+  return state.groups.filter(g => !g.boardId).map(g => ({id:g.id,name:g.name,collapsed:g.collapsed,members:g.partIds.map(id => {
     const p=state.parts.find(p=>p.id===id);
     return p ? {source:path.relative(root,p.source),index:Number(p.id.split('-').at(-1))} : null;
   }).filter(Boolean)}));

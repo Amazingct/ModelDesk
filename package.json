@@ -1,6 +1,6 @@
 {
   "name": "modeldesk",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Local macOS CAD and KiCad viewer with project tabs, live previews and a CLI",
   "main": "app/main.cjs",
   "directories": {
@@ -19,7 +19,7 @@
     "test:materials": "node tests/materials-smoke.cjs",
     "test:tabs": "node tests/tabs-smoke.cjs",
     "test:camera": "node tests/camera-preview-smoke.cjs",
-    "test:kicad": "node tests/kicad-smoke.cjs",
+    "test:kicad": "node tests/kicad-smoke.cjs && node tests/multiboard-smoke.cjs",
     "verify": "npm test && npm run test:tabs && npm run test:workspace && npm run test:camera && npm run test:groups && npm run test:materials && npm run test:kicad"
   },
   "keywords": [],
