@@ -1,7 +1,7 @@
 {
   "name": "modeldesk",
-  "version": "0.1.5",
-  "description": "Local STEP and STL viewer with live CAD iteration and an agent CLI",
+  "version": "0.3.0",
+  "description": "Local macOS CAD and KiCad viewer with project tabs, live previews and a CLI",
   "main": "app/main.cjs",
   "directories": {
     "test": "tests"
@@ -13,7 +13,14 @@
     "package": "node scripts/package.cjs",
     "release:mac": "node scripts/release-mac.cjs",
     "test:desktop": "node tests/menu-resize-smoke.cjs && node tests/inspection-smoke.cjs && node tests/dimensions-smoke.cjs && node tests/folder-smoke.cjs",
-    "install:agent-tools": "node scripts/install-agent-tools.cjs"
+    "install:agent-tools": "node scripts/install-agent-tools.cjs",
+    "test:workspace": "node tests/workspace-smoke.cjs",
+    "test:groups": "node tests/groups-smoke.cjs",
+    "test:materials": "node tests/materials-smoke.cjs",
+    "test:tabs": "node tests/tabs-smoke.cjs",
+    "test:camera": "node tests/camera-preview-smoke.cjs",
+    "test:kicad": "node tests/kicad-smoke.cjs",
+    "verify": "npm test && npm run test:tabs && npm run test:workspace && npm run test:camera && npm run test:groups && npm run test:materials && npm run test:kicad"
   },
   "keywords": [],
   "author": "Daniel Ogunlolu",
@@ -23,7 +30,7 @@
     "express": "^5.3.0",
     "occt-import-js": "^0.0.23",
     "three": "^0.187.0",
-    "ws": "^8.22.1"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
@@ -34,5 +41,17 @@
   "bin": {
     "modeldesk": "cli.cjs"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Amazingct/ModelDesk.git"
+  },
+  "overrides": {
+    "@electron/asar": {
+      "glob": "^15.0.20"
+    }
+  }
 }

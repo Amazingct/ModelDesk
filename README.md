@@ -1,108 +1,93 @@
 # ModelDesk
 
-A local Mac desktop viewer for following CadQuery changes together. Version 0.1.
+ModelDesk brings KiCad and mechanical CAD into one Mac window. Review schematics, inspect PCB layouts, fit the board into a 3D enclosure and follow a local agent’s design changes as they happen. Each project has its own tab.
 
-## Start
+## Install with an agent
 
-Install the Mac app from the latest DMG in Releases by dragging ModelDesk into Applications, then open it from Applications or the Dock. The build is for Apple Silicon and is not yet notarized for public distribution. The repository contains the app source; personal CAD models and saved projects stay local.
+Paste this into **Claude Code**, **ChatGPT/Codex** or any agent that can run commands on your Mac.
 
-For development: `npm ci`, then `npm start`. Node.js 22.12 or newer is required for development and the CLI; the packaged app includes its own runtime.
+> Install and launch ModelDesk on this Mac. Follow https://raw.githubusercontent.com/Amazingct/ModelDesk/main/agent_readme.md and verify the CLI, skills and live renderer. Leave the app ready to use.
 
-## Working together
+Already have the source? Give the agent the path to [agent_readme.md](agent_readme.md) instead. The [ModelDesk skill](skills/modeldesk/SKILL.md) is included in the repository and works directly in the current session.
 
-1. Open Folder: choose any folder containing STEP, STP, or STL files. ModelDesk discovers and loads them recursively, including files added since the previous visit. The Project files list lets you browse and reload individual models. Show in Finder opens the current project folder directly. You can still open a single model separately.
-2. Click a part in the viewport or Assembly list. Its outline and overall X, Y and Z dimensions appear on the model in millimetres. Turn Dimensions off in the viewport to hide those labels.
-3. Use a checkbox to hide a part, Isolate to focus on it, and Show all to restore hidden or removed parts. Remove only removes it from the project view; it never deletes a source file.
-4. Choose a colour for the selected part, or use Colour by part to assign a distinct palette. For folder projects, ModelDesk saves colours, visibility, names, selections and view settings automatically. Save Project writes immediately.
-5. Edit the CadQuery source and export the same STEP/STL path. ModelDesk polls loaded files every 1.4 seconds and reloads changed geometry. Export atomically (temporary file then rename) to avoid reading an unfinished write. If an export fails to load, fix it and export again or use the CLI reload command.
-6. Every opened folder becomes a project. ModelDesk creates `<folder>/_modeldesk/project.json` and stores its own exports in `<folder>/_modeldesk/Print`. Reopen the same folder to restore its settings and discover new models. The project file references geometry by paths relative to the folder; keep `_modeldesk` with the models when moving it. Older `.modeldesk.json` manifests remain readable through Open Project.
+## Build and install yourself
 
-Use Measure to pick two points for distance, or choose Angle or Circle and pick three points. For an angle, pick an endpoint, the vertex, and the other endpoint. For a circle, pick three points on its rim; ModelDesk shows diameter and circumference. These are measurements of the displayed mesh, so circle values are approximate and the automatic X/Y/Z labels are bounding sizes, not every feature edge. Snapshots include the dimension labels.
+Use macOS 13 or later, an internet connection and a logged-in desktop session. The build selects the native Apple Silicon or Intel architecture. You can [download the source ZIP](https://github.com/Amazingct/ModelDesk/archive/refs/heads/main.zip), unpack it and run `bash install.sh` inside the folder. With Git, run these commands.
 
-Part identity uses the source file plus mesh order. Colours and visibility persist when the export keeps its body order; inserting or reordering bodies can shift those assignments. STEP assembly hierarchy is retained as a path tooltip; the first version shows a flat part list grouped by source file.
-
-## Navigation and measuring
-
-- Left drag: orbit. Middle or right drag: pan. Shift + middle drag: orbit.
-- Scroll/trackpad scroll: zoom. F: fit visible parts. Double-click: orbit around a part.
-- Front, Top, Right, Bottom and Isometric buttons; orthographic/perspective switch. The CLI also offers Back and Left.
-- Measure/M: click two surface points. The result is a mesh point-to-point distance, not a CAD edge/radius constraint. Escape clears it. Measure with Explode at zero for actual assembled distances.
-- Bounding size is the imported mesh's axis-aligned size. STEP is tessellated at 0.1 mm deflection; curved extrema and picked points are approximate. STL has no unit metadata and is interpreted as mm.
-- Section Analysis cuts along X, Y or Z at 0–100% of the non-removed assembly bounds. Hidden parts still count toward these bounds; exploded offsets do not. Flip Side reverses the retained half. Fill Cut Faces uses a stencil cap to show the cut material of closed meshes; open or non-manifold STLs may not cap correctly. This is an inspection view and does not modify/export cut geometry. Explode is a viewing aid, not a disassembly simulation.
-- Grid and Axes can be switched off independently to inspect the underside.
-- Edges toggles feature lines. Snapshot downloads a PNG of the viewport. Right-click a part in the viewport or Assembly list to export just that part as an STL and import it through Creality Print’s Model File command. On macOS, Command-click parts to select or deselect multiple items; Control-click works too. Check orientation, supports and slicing there before sending to the printer. Exported STLs go into the project’s `_modeldesk/Print` folder, centred in X/Y with their lowest point at Z=0. Check orientation and supports in the slicer.
-
-## Agent CLI
-
-Run the app first. `node cli.cjs help` lists commands. The executable can also be called directly as `./cli.cjs`.
-
-```sh
-./cli.cjs open /path/to/assembly.step --replace
-./cli.cjs folder /path/to/project
-./cli.cjs reveal  # open the current project folder in Finder
-./cli.cjs list
-./cli.cjs hide PART_ID
-./cli.cjs show PART_ID
-./cli.cjs select PART_ID
-./cli.cjs color PART_ID '#DFA16C'
-./cli.cjs isolate PART_ID
-./cli.cjs view top
-./cli.cjs grid off
-./cli.cjs section y 50 --flip
-./cli.cjs section off
-./cli.cjs explode 20
-./cli.cjs edges on
-./cli.cjs dimensions on
-./cli.cjs projection orthographic
-./cli.cjs measure 0 0 0 3 4 0
-./cli.cjs measure angle 1 0 0 0 0 0 0 1 0
-./cli.cjs measure circle 1 0 0 0 1 0 -1 0 0
-./cli.cjs measure clear
-./cli.cjs feedback
-./cli.cjs snapshot /path/to/view.png
-./cli.cjs reload
-./cli.cjs save
-./cli.cjs project /path/to/old-project.modeldesk.json  # legacy
+```bash
+git clone https://github.com/Amazingct/ModelDesk.git
+cd ModelDesk
+bash install.sh
 ```
 
-Commands return JSON. Every view/part control waits for the renderer to acknowledge the resulting revision (up to 30 seconds). A successful API write alone is not treated as a successful visual update. `feedback` returns the actual camera position, target, zoom and projection; viewport size; part colours and bounds; visible/removed parts and selection; camera-frustum and section clipping status; actual section coordinate and retained side; measurement endpoints and distance, angle or fitted circle; rendered revision, error state and timestamps. A heartbeat distinguishes an idle viewer from one that is disconnected. `status` includes the full server state and renderer report. `inCameraFrustum` is a bounding-box test, not an occlusion guarantee.
+**KiCad 10+ is required.** The installer reuses a compatible local copy. On a new Mac it downloads the official universal KiCad 10.0.9 disk image (about 1.4 GB), verifies its checksum and installs the suite under `~/Applications/KiCad-10`. Allow at least 8 GB free for setup. See [KiCad setup and workflow](docs/kicad.md).
 
-`folder DIRECTORY` loads all supported models and restores `_modeldesk/project.json` when present. `save` writes it immediately; changes also save automatically. `status` includes import errors for files the STEP reader could not display.
+The installer uses Node.js 22.12+ and npm if available. Otherwise it downloads a temporary, checksum-verified Node.js toolchain. It installs locked dependencies, builds the Electron application locally, installs the CLI and skills, starts the app and waits for a live renderer. No Homebrew, permanent Node.js installation, API key or administrator access is needed for a new per-user install.
 
-The CLI covers project/file operations, colours, rename/remove/restore/isolate, named or custom cameras, projection, fit, grid, axes, edges, dimension labels, explode, all section options, part-list search, measurement mode or numeric endpoints, snapshots and printer operations. `controls JSON_OBJECT` batches changes into one rendered update. For example:
+| Installed item | Location |
+| --- | --- |
+| Mac app | `~/Applications/ModelDesk.app` for new installs. Existing system installations update in `/Applications` when permitted. Protected ones get a per-user copy. |
+| CLI | `~/.local/bin/modeldesk` uses the installed app's runtime |
+| Python preview helper | `~/.local/share/modeldesk/modeldesk_preview.py` |
+| Claude Code skill | `~/.claude/skills/modeldesk/SKILL.md` |
+| Codex skill | `~/.agents/skills/modeldesk/SKILL.md` and `~/.codex/skills/modeldesk/SKILL.md` |
 
-```sh
-./cli.cjs controls '{"grid":false,"axes":false,"view":"front","section":{"enabled":true,"axis":"y","percent":50,"flip":true,"caps":true}}'
-./cli.cjs camera '{"position":[300,-400,300],"target":[0,0,120],"up":[0,0,1]}'
+The installer respects `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It leaves shell profiles alone. To use the short command in your current terminal, run the export below. In an agent shell without that PATH, use `"$HOME/.local/bin/modeldesk"` directly.
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+modeldesk start
+modeldesk tabs list
+modeldesk feedback
 ```
 
-Use structured feedback for routine agent work. Request a PNG snapshot only when appearance or geometry needs visual inspection; it captures just this app’s viewport, not the screen. No screen-recording permission is needed. The `modeldesk live` command keeps one CLI process open for rapid commands. Send one JSON object per line, such as `{"id":1,"command":"view","args":["bottom"]}`; each line returns one compact JSON reply with the same ID. Add `"verbose":true` to receive the full renderer report. This avoids launching a new CLI process for every adjustment. Use `select PART_NAME --add` to add or remove a part from the selection by CLI. Use `print-part PART_NAME` to export and import a part into Creality Print, or add `--export-only` to save its STL without opening the slicer.
+Look for `ready: true`, `stale: false`, `pending: false` and no renderer error. If a skill picker hasn't refreshed, the agent can read the skill file directly or start a new session. The installed viewer and CLI keep working if you move or remove the source checkout.
 
-Both sidebars have draggable edges; widths are remembered for the next launch.
+**Updating** — Save your work and quit ModelDesk with ⌘Q. In a clean checkout, run `git pull --ff-only` followed by `bash install.sh`. For a downloaded copy, repeat the source download and installation. The local build is not Developer ID signed or notarized. See [development and packaging](docs/development.md) to run from source, test, build just the app or create a local DMG.
 
-`list` returns IDs, names, source paths, colours, visibility, triangle counts and dimensions. Source files are watched automatically. A loopback-only HTTP API is started on an available port. The local runtime descriptor is stored with owner-only permissions in `~/.modeldesk/runtime.json`; it contains the API token. Do not share it. The renderer has no Node access. Imported names are rendered as text.
+## Test a new Mac
 
-## Printer integration — experimental
+Run `bash install.sh --verify` instead of the basic installer to run the full local checks before launch. The tests use temporary projects and generated geometry. They open several short-lived test viewers in sequence and leave your installed app ready. To repeat the tests with a development Node installation, run `npm run verify`.
 
-The current adapter reads stock Creality status over port 9999 and uploads an existing `.gcode` file through the Creality HTTP upload endpoint. Model import uses macOS Accessibility to operate Creality Print’s File → Import → Model File dialog; macOS may ask you to grant ModelDesk control of the computer. If that permission is declined, the STL remains saved in the project `_modeldesk/Print` folder for manual import. This is not a slicer. STEP and STL must first be sliced for the correct printer and material. It does not send a start command; start on the printer after clearing the bed. A successful HTTP response only confirms the transport response, not successful printing.
+## Review a KiCad design
 
-```sh
-./cli.cjs printer-status PRINTER_IP
-./cli.cjs upload PRINTER_IP /path/to/sliced.gcode
+Click **Open KiCad** and choose a `.kicad_pro`, `.kicad_sch` or `.kicad_pcb` file. The tab offers **Schematic**, **Layout** and **3D model** views. Run **Checks** for electrical or design rule findings. The viewer refreshes after saved changes. Use KiCad or an external coding agent to edit files.
+
+For enclosure work, open the mechanical folder first, then choose **Link board to assembly** in the project menu. ModelDesk regenerates a local STEP and loads it alongside other parts. Check for missing component warnings and verify alignment. See [board alignment, checks and CLI commands](docs/kicad.md).
+
+## Open a mechanical project
+
+Choose **Open folder** in ModelDesk or run the following with your own path.
+
+```bash
+modeldesk folder "/absolute/path/to/models"
+modeldesk list
+modeldesk view iso
+modeldesk feedback
 ```
 
-The printer at the last known address refused the status connection during development, so hardware upload compatibility is not verified. The adapter needs testing against the connected Ender-3 V3 KE firmware. No print was started during app development.
+The viewer finds models recursively. It watches them for changes and restores names, colors, groups, visibility and the camera from `_modeldesk/project.json`. Keep the `_modeldesk` directory with the models when moving a project. A project references its geometry by relative path. Reordering bodies during export can change part assignments.
 
-## Implementation and checks
+- **Inspect** a part by selecting it in the viewport or Assembly list. Command-click to select several. **Group selected parts** creates a reusable group. Highlighted group rows show how many members are selected, even when collapsed.
+- **Navigate** by dragging to orbit, right-dragging to pan and scrolling to zoom. Press **F** to fit, **M** to measure, **Shift+F** for focus mode and **?** for shortcuts.
+- **Measure** distances, angles or fitted circles on the displayed mesh. STL coordinates are treated as millimeters. Set explode to zero for assembly measurements. Curves and bounding sizes are approximate.
+- **Inspect a section** with the Section tab. Change grid, axes, edges, dimensions and explode in Display. These operations leave the source CAD files intact.
+- **Iterate** by re-exporting the same STEP or STL path from your CAD tool. Use atomic saves where possible. If a STEP import completes without displayable triangles, try individual STLs. CadQuery users can publish stages with [modeldesk_preview.py](integrations/modeldesk_preview.py).
+- **Work in tabs** with **+** or ⌘T. Open Folder preserves a populated tab and opens another project beside it. Control+Tab switches projects and ⌘W closes the current tab. The CLI follows the selected tab. Use `modeldesk tabs new "Review" --background` and target the returned ID with `modeldesk --tab ID feedback` to work without changing the visible project.
 
-Electron desktop shell; Three.js viewport; OpenCascade via `occt-import-js` for STEP, running in a worker thread so importing does not block the API; Three.js STLLoader for STL. Everything operates locally after installation.
+## Watch a model take shape
 
-Some STEP exports contain named body records that this OpenCascade reader cannot triangulate. ModelDesk reports this as an import error and retains the current assembly when a replacement fails. Export individual STL parts from the source CAD tool to inspect such assemblies.
+The installer includes a [CadQuery preview helper](docs/live-preview.md). An agent can send a completed base, then new features and the final assembly while a Python script runs. A single background worker skips excess updates. The final export uses the original shape and waits for renderer confirmation. This feature requires CadQuery and a few calls in the modeling script. Existing STEP and STL files also reload automatically whenever their contents change.
 
-`npm test` checks folder discovery and per-folder persistence, control validation and persistence, renderer feedback, STL dimensions, access protection, visibility and colour persistence, reload, and source preservation. Set `MODELDESK_TEST_STEP` to run the optional PetalFlow assembly check. `node tests/desktop-smoke.cjs` exercises the Mac window, real STEP rendering, colour assignment and project save. `node tests/dimensions-smoke.cjs` checks selected-part labels, snapshot output and angle measurement. `node tests/folder-smoke.cjs` verifies folder projects through a desktop close and reopen. `node tests/inspection-smoke.cjs` tests the real Electron viewer through CLI commands: all three section axes, grid, camera, measurements, hide/show, saved state and snapshots. `npm run package` creates the Apple Silicon app; `npm run release:mac` creates the DMG and checksum. Set `ELECTRON_ZIP_DIR` to use a directory containing a predownloaded official Electron ZIP when building offline.
+Run `modeldesk help` for all commands. The [skill](skills/modeldesk/SKILL.md) covers sections, groups, materials, measurements, reference photos, snapshots and live commands. The CLI waits for the viewer to acknowledge changes. While a large file is loading, check `modeldesk status` before treating an empty parts list as an error.
 
-References: https://github.com/kovacsv/occt-import-js and https://github.com/CrealityOfficial/CrealityPrint . Dependencies retain their own licences. This project has no redistribution licence chosen yet.
+## Optional features and privacy
 
-See [agent_readme.md](agent_readme.md) for agent workflows and [docs/development.md](docs/development.md) for building, testing and release steps.
+The viewer and external CLI run locally. The authenticated API listens on loopback. Keep runtime tokens in `~/.modeldesk`, project data, screenshots and CAD files private.
 
-To make the CLI and Codex skill available in other chats on this Mac, run `npm run install:agent-tools` from this repository. The reusable skill is versioned at [skills/modeldesk/SKILL.md](skills/modeldesk/SKILL.md). Restart an existing Codex chat if it does not pick up the newly installed skill.
+- **Camera** requests macOS camera permission only when used. Close the panel to release the camera. A reference photo alone does not establish scale.
+- **Print** can export one part with `modeldesk print-part PART_ID --export-only`. Creality Print handoff requires macOS Accessibility permission. Printer status and upload are experimental. Check orientation, supports and slicing in the slicer. Importing geometry never starts a print.
+
+## License
+
+The project is marked `UNLICENSED`. Public source access does not grant a general redistribution license. Dependencies retain their respective licenses.

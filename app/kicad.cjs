@@ -1,0 +1,201 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { promisify } = require('node:util');
+const run = promisify(require('node:child_process').execFile);
+const { locate } = require('./kicad-cli.cjs');
+const extensions = /\.kicad_(pro|pcb|sch)$/i;
+let executable;
+function project(file) {
+  const source = path.resolve(file);
+  if (!extensions.test(source) || !fs.statSync(source).isFile()) throw Error('Choose a KiCad project, board or schematic');
+  return source;
+}
+function discover(folder) {
+  const files = fs.readdirSync(folder).filter(f => extensions.test(f) && !/^[.~]/.test(f));
+  const priority = ['pro','pcb','sch'];
+  for (const ext of priority) {
+    const matches = files.filter(file => file.endsWith('.kicad_' + ext));
+    if (matches.length > 1) return null;
+    if (matches.length) return path.join(folder,matches[0]);
+  }
+  return null;
+}
+function stamp(file) {
+  try { const s = fs.statSync(file); return s.mtimeMs + ':' + s.size; } catch { return '-'; }
+}
+function issues(data) {
+  const entries = [
+    ...(data.violations || []), ...(data.unconnected_items || []), ...(data.schematic_parity || []),
+    ...(data.sheets || []).flatMap(sheet => sheet.violations || []),
+  ];
+  return entries.filter(v => !v.excluded).map(({type,severity,description,items}) => ({type,severity,description,items}));
+}
+
+function createProject({ source, folder, origin, onChange, onBoard }) {
+  const base = project(source).replace(extensions, '');
+  const board = base + '.kicad_pcb', schematic = base + '.kicad_sch';
+  const out = path.join(folder,'_modeldesk','KiCad');
+  const step = path.join(out, path.basename(base) + '.step');
+  const controller = new AbortController();
+  const state = { source, name:path.basename(base), board:null, schematic:null, step:null,
+    view:source.endsWith('.kicad_pcb') ? 'layout' : 'schematic',
+    origin:Array.isArray(origin) && origin.length===2 && origin.every(Number.isFinite) ? origin : [0,0],
+    sheets:[], layers:[], revision:0, syncing:false, checking:false, checks:null, errors:[], warnings:[] };
+  let lastReports = {};
+  let drawings = { schematic:[], layout:[] };
+  let applied, observed, lastBoard, lastSheets, timer, closed = false;
+  const notify = () => { if (!closed) onChange(); };
+  const signature = () => {
+    const sheets = new Set([schematic]);
+    // Also follow sibling sub-sheets in hierarchical designs.
+    try {
+      for (const name of fs.readdirSync(path.dirname(base))) {
+        if (name.endsWith('.kicad_sch') && !name.startsWith('~')) sheets.add(path.join(path.dirname(base),name));
+      }
+    } catch {}
+    const shared = [stamp(base + '.kicad_pro'), stamp(base + '.kicad_dru')];
+    return JSON.stringify({
+      pcb: JSON.stringify([shared,stamp(board),state.origin]),
+      sch: JSON.stringify([shared,[...sheets].sort().map(f => [f,stamp(f)])]),
+    });
+  };
+  async function invoke(args) {
+    executable ||= locate();
+    if (!executable) throw Error('KiCad 10+ is required. Run bash install.sh.');
+    state.version = executable.version;
+    try {
+      return await run(executable.file, args, { cwd:path.dirname(base), timeout:180000, signal:controller.signal, maxBuffer:16*1024*1024 });
+    } catch (error) {
+      throw Error((error.stderr || error.stdout || error.message).trim().slice(-1500));
+    }
+  }
+  async function refresh(automatic = false) {
+    if (state.syncing || state.checking) throw Error('KiCad is busy');
+    const generation = signature();
+    const { pcb, sch } = JSON.parse(generation);
+    // A schematic-only save should not rebuild or retessellate a large assembly.
+    // Explicit refreshes always include referenced library and 3D model changes.
+    const updateBoard = !automatic || pcb !== lastBoard || !!state.errors.length;
+    const updateSheets = !automatic || sch !== lastSheets || !!state.errors.length;
+    state.syncing = true;
+    state.errors = []; state.checks = null;
+    if (updateBoard) state.warnings = [];
+    state.board = fs.existsSync(board) ? board : null;
+    state.schematic = fs.existsSync(schematic) ? schematic : null;
+    if (!state.schematic && state.view === 'schematic') state.view = 'layout';
+    if (!state.board && state.view === 'layout') state.view = 'schematic';
+    notify();
+    let tmp;
+    async function attempt(label, action) {
+      if (closed) return;
+      try { await action(); }
+      catch (error) { state.errors.push(label + ': ' + error.message); }
+      notify();
+    }
+    try {
+      fs.mkdirSync(out,{recursive:true});
+      tmp = fs.mkdtempSync(path.join(out,'.sync-'));
+      if (!state.board && !state.schematic) state.errors.push('No matching .kicad_pcb or .kicad_sch file yet');
+      if (!state.schematic) { state.sheets = []; drawings.schematic = []; }
+      if (!state.board) {
+        state.layers = []; drawings.layout = [];
+        if (state.step) state.errors.push('PCB file missing. The last 3D export is still visible.');
+      }
+      if (state.schematic && updateSheets) await attempt('Schematic', async () => {
+        const dir = path.join(tmp,'sheets');
+        await invoke(['sch','export','svg','-o',dir + path.sep,schematic]);
+        const sheets = fs.readdirSync(dir).filter(f => f.endsWith('.svg')).sort();
+        if (!sheets.length) throw Error('KiCad produced no sheets');
+        drawings.schematic = sheets.map(f => fs.readFileSync(path.join(dir,f),'utf8'));
+        state.sheets = sheets.map(f => path.basename(f,'.svg'));
+        state.revision++;
+      });
+      if (state.board && updateBoard) {
+        await attempt('Layout', async () => {
+          const result = [];
+          for (const side of ['F','B']) {
+            const svg = path.join(tmp,side + '.svg');
+            await invoke(['pcb','export','svg','--mode-single','--layers',side + '.Cu,' + side + '.Silkscreen,Edge.Cuts',
+              '--page-size-mode','2','--exclude-drawing-sheet','-o',svg,board]);
+            result.push(fs.readFileSync(svg,'utf8'));
+          }
+          drawings.layout = result;
+          state.layers = ['Front','Back'];
+          state.revision++;
+        });
+        await attempt('3D model', async () => {
+          const file = path.join(tmp,'board.step');
+          const { stdout, stderr } = await invoke(['pcb','export','step','--subst-models','--user-origin',state.origin.join('x') + 'mm','-o',file,board]);
+          if (closed) return;
+          state.warnings = (stdout + '\n' + stderr).split(/\r?\n/).filter(line => /could not add|file not found|missing model|warning:/i.test(line));
+          fs.renameSync(file,step);
+          await onBoard(step);
+          state.step = step;
+        });
+      }
+      state.updatedAt = Date.now();
+      lastBoard = pcb;
+      lastSheets = sch;
+    } finally {
+      if (tmp) fs.rmSync(tmp,{recursive:true,force:true});
+      applied = observed = generation;
+      state.syncing = false;
+      notify();
+    }
+  }
+  async function check(kind = 'all') {
+    if (state.syncing || state.checking) throw Error('KiCad is busy');
+    if (!['erc','drc','all'].includes(kind)) throw Error('Use erc, drc or all');
+    const jobs = [['erc',state.schematic,'sch'],['drc',state.board,'pcb']].filter(([name,file]) => file && (kind === 'all' || kind === name));
+    if (!jobs.length) throw Error('No matching KiCad source for this check');
+    const before = signature();
+    state.checking = true; state.checks = null; notify();
+    let tmp;
+    try {
+      tmp = fs.mkdtempSync(path.join(out,'.checks-'));
+      const reports = {};
+      for (const [name,file,type] of jobs) {
+        const output = path.join(tmp,name + '.json');
+        await invoke([type,name,'--format','json','-o',output,file]);
+        const data = JSON.parse(fs.readFileSync(output,'utf8'));
+        reports[name] = issues(data);
+      }
+      if (before !== signature()) throw Error('Design changed during checks. Rerun on the saved version.');
+      lastReports = reports;
+      const all = Object.values(reports).flat();
+      state.checks = { ran:Object.keys(reports), errors:all.filter(x => x.severity === 'error').length,
+        warnings:all.filter(x => x.severity === 'warning').length, total:all.length, updatedAt:Date.now() };
+      return { ...state.checks, reports };
+    } finally {
+      if (tmp) fs.rmSync(tmp,{recursive:true,force:true});
+      state.checking = false; notify();
+    }
+  }
+  timer = setInterval(() => {
+    if (state.syncing || state.checking || closed) return;
+    const now = signature();
+    if (now !== applied && now === observed) refresh(true).catch(e => { state.errors = [e.message]; notify(); });
+    observed = now;
+  }, 1000);
+  timer.unref();
+  return {
+    state, refresh, check,
+    reports: () => state.checks ? lastReports : {},
+    drawing(view,index) {
+      if (!['schematic','layout'].includes(view) || !drawings[view][index]) throw Error('Drawing not ready');
+      return { svg:drawings[view][index] };
+    },
+    view(name) {
+      if (!['schematic','layout','3d'].includes(name)) throw Error('Use schematic, layout or 3d');
+      if (name === 'schematic' && !state.schematic || name === 'layout' && !state.board) throw Error('Source file unavailable');
+      state.view = name; notify();
+    },
+    origin(x,y) {
+      if (![x,y].every(Number.isFinite)) throw Error('Supply X and Y in mm');
+      if (state.syncing || state.checking) throw Error('KiCad is busy');
+      state.origin = [x,y]; return refresh();
+    },
+    close() { closed = true; clearInterval(timer); controller.abort(); drawings = {}; },
+  };
+}
+module.exports = { project, discover, createProject };

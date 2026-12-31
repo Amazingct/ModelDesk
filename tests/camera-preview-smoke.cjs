@@ -1,0 +1,13 @@
+const {_electron:electron}=require('@playwright/test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'modeldesk-camera-test-'));let app;
+try{app=await electron.launch({env:{...process.env,MODELDESK_RUNTIME_DIR:path.join(dir,'runtime')},args:[path.resolve('app/main.cjs'),'--user-data-dir='+path.join(dir,'profile'),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});const page=await require('./viewer.cjs')(app);await page.waitForFunction(()=>window.modeldesk);
+const api=(route,body)=>page.evaluate(([r,b])=>window.modeldesk.api(r,b),[route,body]);
+let result=await api('webcam',{action:'on'});assert.equal(result.active,true);assert.ok(result.width>0);assert.equal(await page.locator('#webcamPanel').isVisible(),true);
+const file=path.join(dir,'reference.png');result=await api('webcam',{action:'capture',path:file});assert.equal(result.path,file);assert.equal(fs.readFileSync(file).subarray(1,4).toString(),'PNG');
+await api('webcam',{action:'off'});assert.equal(await page.locator('#webcamPanel').isVisible(),false);await assert.rejects(api('webcam',{action:'capture',path:file}),/Turn the camera on/);
+await api('build',{status:'working',stage:'Forming bowl'});await page.waitForFunction(()=>document.querySelector('#buildProgress').textContent.includes('Forming bowl'));
+const stl=path.join(dir,'preview.stl');fs.writeFileSync(stl,'solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 10 0 0\nvertex 0 20 0\nendloop\nendfacet\nendsolid test');await api('build',{status:'complete',stage:'Bowl complete',path:stl});await page.waitForFunction(()=>window.modeldesk.meshCount===1&&window.modeldesk.feedback().ready);
+fs.writeFileSync(stl,'broken export');await new Promise(r=>setTimeout(r,1600));assert.equal(await page.evaluate(()=>window.modeldesk.meshCount),1);
+fs.writeFileSync(stl,'solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 30 0 0\nvertex 0 20 0\nendloop\nendfacet\nendsolid test');await page.waitForFunction(()=>window.modeldesk.state.parts[0]?.bounds.size[0]===30);
+console.log('Camera on/capture/off, off-state rejection, build preview and recovery passed.');
+}finally{await app?.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

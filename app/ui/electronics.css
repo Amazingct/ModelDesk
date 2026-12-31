@@ -1,0 +1,55 @@
+#boardModes { display: flex; padding: 3px; gap: 2px; background: #12151a; border: 1px solid #303641; border-radius: 9px; }
+#boardModes button { border: 0; background: transparent; padding: 6px 13px; font-size: 11px; min-height: 28px; color: #acb5c6; }
+#boardModes button:hover { background: #262e3b; }
+#boardModes button[aria-pressed=true] { color: #dbe7ff; background: #304362; box-shadow: 0 1px 4px #0004; }
+#boardHealth.attention { color: #efc48b; border-color: #615039; background: #302b25; }
+#emptyBoard .icon, #openBoard .icon, #linkBoard .icon { color: #75d6bf; }
+#boardDesk { position: absolute; inset: var(--header-height) 0 var(--footer-height); display: grid; grid-template-columns: 224px 1fr; background: #13161b; z-index: 9; }
+body.drawing-mode main { visibility: hidden; }
+.board-rail { display: flex; flex-direction: column; border-right: 1px solid var(--line); padding: 22px 12px 14px; }
+.board-intro { padding: 0 8px 19px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.board-intro .eyebrow { color: #86d4be; }
+.board-intro h2 { margin: 10px 0 5px; font-size: 15px; }
+#boardFile, #syncState { color: var(--muted); font-size: 11px; }
+.board-section { margin: 22px 8px 10px; color: #a7b1c4; font-size: 11px; font-weight: 600; }
+#drawings { overflow-y: auto; }
+#drawings button { justify-content: flex-start; gap: 10px; width: 100%; background: transparent; border: 1px solid transparent; margin: 3px 0; }
+#drawings button:hover { background: #262d36; }
+#drawings button.chosen { background: #26344b; border-color: #384e73; color: #c6dbff; }
+#drawings span { color: #91aace; font: 11px ui-monospace,monospace; }
+#drawings strong { font-weight: 500; text-overflow: ellipsis; overflow: hidden; }
+.board-sync { margin-top: auto; border-top: 1px solid var(--line); padding: 15px 5px 0; }
+#syncState { margin-bottom: 13px; }
+#paper { position: relative; overflow: hidden; display: grid; place-items: center; touch-action: none; cursor: grab; background: radial-gradient(#303947 0.8px,transparent 1px) 0 0 / 19px 19px, #171c24; }
+#paper:active { cursor: grabbing; }
+#drawing { position: absolute; max-width: calc(100% - 72px); max-height: calc(100% - 100px); width: 100%; height: 100%; object-fit: contain; pointer-events: none; margin-top: -36px; }
+#paper[data-view=schematic] #drawing { filter: drop-shadow(0 5px 18px #0005); }
+#drawingMessage { color: #b9c5d8; }
+#paperZoom { position: absolute; bottom: 18px; display: flex; align-items: center; gap: 5px; background: #20262f; padding: 5px; border: 1px solid #404959; border-radius: 10px; box-shadow: 0 4px 16px #0005; }
+#paperZoom button { min-height: 27px; padding: 5px 10px; background: transparent; border: none; }
+#paperZoom button:hover { background: #343e4d; }
+#paperZoom output { min-width: 45px; text-align: center; font-variant-numeric: tabular-nums; }
+#boardReport { position: absolute; z-index: 25; inset: var(--header-height) 0 var(--footer-height) auto; width: 305px; background: #1a1f27; border-left: 1px solid #35404d; box-shadow: -6px 0 15px #0003; padding: 16px; display: flex; flex-direction: column; }
+.report-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+.report-head h2 { margin: 0; font-size: 14px; }
+#hideReport { font-size: 20px; }
+#ruleSummary { font-size: 11px; line-height: 1.5; color: #b1bdcf; padding: 12px 0; }
+#ruleIssues { overflow: auto; overflow-wrap: anywhere; }
+#ruleIssues h3 { margin: 18px 0 10px; }
+.issue, .sync-warning { border-top: 1px solid #323a47; padding: 11px 0; line-height: 1.55; }
+.issue small { display: block; color: #adb7c7; }
+.issue p, .sync-warning { margin: 4px 0; }
+.issue b { text-transform: uppercase; font-size: 9px; letter-spacing: .7px; }
+.issue b, .sync-warning { color: #efc48b; }
+.issue.error b { color: #ff9e99; }
+@media(max-width: 1200px) { body:has(#boardModes:not([hidden])) #liveStatus { display:none; } }
+
+#ruleIssues summary { color: #efc48b; padding: 10px 0; font-size: 12px; }
+#ruleIssues summary::before { content: '▸'; display: inline-block; width: 14px; }
+#ruleIssues details[open] summary::before { content: '▾'; }
+body:has(#boardReport:not([hidden])) #boardDesk { right: 305px; }
+@media(max-width: 1060px) {
+  body:has(#boardReport:not([hidden])) #boardDesk { grid-template-columns: 165px 1fr; }
+  .board-sync button { white-space: normal; }
+}
+#boardReport h3 { font-size: 12px; }

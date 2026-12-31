@@ -2,7 +2,7 @@ const {_electron:electron}=require('@playwright/test'),assert=require('node:asse
 (async()=>{
  const app=await electron.launch({args:[path.join(__dirname,'../app/main.cjs')],env:{...process.env,ELECTRON_DISABLE_SECURITY_WARNINGS:'true'}});
  try{
-  const page=await app.firstWindow(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await require('./viewer.cjs')(app),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.waitForFunction(()=>window.modeldesk);
   await page.evaluate(file=>window.modeldesk.api('open',{path:file}),process.env.MODELDESK_TEST_STEP);
   await page.waitForFunction(()=>window.modeldesk.meshCount===10);
