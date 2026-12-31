@@ -53,6 +53,8 @@ Run `bash install.sh --verify` instead of the basic installer to run the full lo
 
 Click **Open KiCad** and choose a `.kicad_pro`, `.kicad_sch` or `.kicad_pcb` file. The tab offers **Schematic**, **Layout** and **3D model** views. Run **Checks** for electrical or design rule findings. The viewer refreshes after saved changes. Use KiCad or an external coding agent to edit files.
 
+The live 3D view shows front and back silkscreen, translucent solder mask, tracks, pads, zones, vias and multicolor component models. Hide a mask layer in Assembly to inspect the copper. If the detailed preview fails, ModelDesk displays the mechanical STEP and reports the reason in Checks.
+
 For enclosure work, open the mechanical folder first, then choose **Link board to assembly** in the project menu. ModelDesk regenerates a local STEP and loads it alongside other parts. Check for missing component warnings and verify alignment. See [board alignment, checks and CLI commands](docs/kicad.md).
 
 ## Open a mechanical project

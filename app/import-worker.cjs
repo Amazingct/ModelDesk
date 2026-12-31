@@ -2,7 +2,9 @@ const {parentPort,workerData}=require('node:worker_threads');
 const fs=require('node:fs');
 (async()=>{
  const bytes=fs.readFileSync(workerData.path); let out;
- if(/\.st[ep]+$/i.test(workerData.path)){
+ if(workerData.boardPreview){
+  out=await require('./kicad-mesh.cjs').readBoard(bytes);
+ }else if(/\.st[ep]+$/i.test(workerData.path)){
   const occt=await require('occt-import-js')();
   out=occt.ReadStepFile(bytes,{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:0.1,angularDeflection:0.3});
   if(!out.success)throw Error('OpenCascade could not read this STEP file');

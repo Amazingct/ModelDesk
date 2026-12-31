@@ -24,6 +24,8 @@ module.exports = function verifyInstalledKiCad(cli) {
     inTab('kicad','view','3d');
     const report = inTab('feedback');
     assert.ok(report.ready && !report.error && !report.stale && !report.pending);
+    assert.equal(report.kicad.renderMode, 'detailed');
+    assert.ok(report.parts.some(p => p.name === 'Front silkscreen' && p.visible));
     assert.ok(report.parts.some(p => p.visible && Math.abs(p.bounds.size[0]-40)<.02));
     console.log('Installed app verified with KiCad ' + opened.kicad.version + ', both drawings, ERC, DRC and a 40 mm 3D board.');
   } finally {

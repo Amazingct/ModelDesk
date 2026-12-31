@@ -87,6 +87,8 @@ modeldesk --tab TAB_ID kicad view 3d
 modeldesk --tab TAB_ID feedback
 ```
 
+Check `kicad status` for `renderMode`. A detailed preview uses KiCad’s component colors and board layers. If the mode is `step`, inspect the warnings and retry with `kicad refresh`. The mechanical STEP is available in either mode.
+
 For an enclosure already in a CAD folder, use `kicad link BOARD_PATH` instead of `kicad open`. Inspect errors, warnings, check counts and body bounds. Report missing models. Save changes to the actual board to refresh 3D. A schematic edit alone cannot move PCB components.
 
 ## Operating rules

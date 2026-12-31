@@ -20,6 +20,19 @@ function discover(folder) {
   }
   return null;
 }
+// A project-local STEP referenced by a footprint is already placed by KiCad.
+// Don't also load the loose library model at the mechanical assembly origin.
+function modelFiles(source) {
+  const files = new Set();
+  if (!source) return files;
+  const pcb = source.replace(extensions, '.kicad_pcb');
+  if (!fs.existsSync(pcb)) return files;
+  const dir = path.dirname(pcb);
+  for (const [,file] of fs.readFileSync(pcb,'utf8').matchAll(/\(model\s+"([^"]+)"/g)) {
+    files.add(path.resolve(dir, file.replace('${KIPRJMOD}',dir)));
+  }
+  return files;
+}
 function stamp(file) {
   try { const s = fs.statSync(file); return s.mtimeMs + ':' + s.size; } catch { return '-'; }
 }
@@ -38,7 +51,7 @@ function createProject({ source, folder, origin, onChange, onBoard }) {
   const step = path.join(out, path.basename(base) + '.step');
   const controller = new AbortController();
   const state = { source, name:path.basename(base), board:null, schematic:null, step:null,
-    view:source.endsWith('.kicad_pcb') ? 'layout' : 'schematic',
+    renderMode:null, view:source.endsWith('.kicad_pcb') ? 'layout' : 'schematic',
     origin:Array.isArray(origin) && origin.length===2 && origin.every(Number.isFinite) ? origin : [0,0],
     sheets:[], layers:[], revision:0, syncing:false, checking:false, checks:null, errors:[], warnings:[] };
   let lastReports = {};
@@ -128,11 +141,30 @@ function createProject({ source, folder, origin, onChange, onBoard }) {
         });
         await attempt('3D model', async () => {
           const file = path.join(tmp,'board.step');
-          const { stdout, stderr } = await invoke(['pcb','export','step','--subst-models','--user-origin',state.origin.join('x') + 'mm','-o',file,board]);
+          const preview = path.join(tmp,'board.glb');
+          const shared = ['--subst-models','--user-origin',state.origin.join('x') + 'mm'];
+          const logWarnings = ({stdout,stderr}) => {
+            const warnings = (stdout + '\n' + stderr).split(/\r?\n/).filter(line =>
+              /could not add|file not found|missing model|warning:|self-interference check failed/i.test(line));
+            state.warnings = [...new Set([...state.warnings,...warnings])];
+          };
+          logWarnings(await invoke(['pcb','export','step',...shared,'-o',file,board]));
           if (closed) return;
-          state.warnings = (stdout + '\n' + stderr).split(/\r?\n/).filter(line => /could not add|file not found|missing model|warning:/i.test(line));
           fs.renameSync(file,step);
-          await onBoard(step);
+          // Keep the mechanical STEP independent of the detailed display mesh.
+          try {
+            logWarnings(await invoke(['pcb','export','glb',...shared,
+              '--include-tracks','--include-pads','--include-zones','--cut-vias-in-body',
+              '--include-silkscreen','--include-soldermask','-o',preview,board]));
+            if (closed) return;
+            await onBoard(step,preview);
+            state.renderMode = 'detailed';
+          } catch (error) {
+            if (closed) return;
+            state.warnings.push('Using basic STEP preview. Detailed KiCad export failed: ' + error.message);
+            await onBoard(step);
+            state.renderMode = 'step';
+          }
           state.step = step;
         });
       }
@@ -201,4 +233,4 @@ function createProject({ source, folder, origin, onChange, onBoard }) {
     close() { closed = true; clearInterval(timer); controller.abort(); drawings = {}; },
   };
 }
-module.exports = { project, discover, createProject };
+module.exports = { project, discover, modelFiles, createProject };
