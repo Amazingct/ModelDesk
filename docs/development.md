@@ -33,7 +33,7 @@ The install step stages the bundle before replacing an existing app. It leaves p
 
 ## Verification
 
-Run `npm run verify` to exercise all self-contained checks. `npm test` uses generated fixtures and a STEP test cube from the pinned importer. Set `MODELDESK_TEST_STEP` to exercise an additional real STEP file. Optional `npm run test:desktop` exercises the older ten-body assembly checks and needs `MODELDESK_TEST_STEP` and `MODELDESK_TEST_PROJECT` pointing to compatible disposable test inputs. Keep other instances closed for those checks. The independent workspace, groups, materials and multi-tab smoke tests generate their own models.
+Run `npm run verify` to exercise all self-contained checks. `npm test` uses generated fixtures and a STEP test cube from the pinned importer. Set `MODELDESK_TEST_STEP` to exercise an additional real STEP file. Optional `npm run test:desktop` exercises the older ten-body assembly checks and needs `MODELDESK_TEST_STEP` and `MODELDESK_TEST_PROJECT` pointing to compatible disposable test inputs. Keep other instances closed for those checks. The independent workspace, groups, materials and multi-tab smoke tests generate their own models. The full installer with `--verify` additionally runs `tests/installed-kicad.cjs` against the packaged application, in a disposable background tab. This catches differences in macOS file permissions between developer tools and the installed app.
 
 ```sh
 npm run test:workspace

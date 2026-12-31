@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { promisify } = require('node:util');
 const run = promisify(require('node:child_process').execFile);
-const { locate } = require('./kicad-cli.cjs');
+const { locate, cliEnvironment } = require('./kicad-cli.cjs');
 const extensions = /\.kicad_(pro|pcb|sch)$/i;
 let executable;
 function project(file) {
@@ -59,18 +59,21 @@ function createProject({ source, folder, origin, onChange, onBoard }) {
       sch: JSON.stringify([shared,[...sheets].sort().map(f => [f,stamp(f)])]),
     });
   };
+  let cliUnavailable = false;
   async function invoke(args) {
-    executable ||= locate();
+    if (!cliUnavailable) executable ||= await locate();
+    cliUnavailable = !executable;
     if (!executable) throw Error('KiCad 10+ is required. Run bash install.sh.');
     state.version = executable.version;
     try {
-      return await run(executable.file, args, { cwd:path.dirname(base), timeout:180000, signal:controller.signal, maxBuffer:16*1024*1024 });
+      return await run(executable.file, args, { env:cliEnvironment(), cwd:path.dirname(base), timeout:180000, signal:controller.signal, maxBuffer:16*1024*1024 });
     } catch (error) {
       throw Error((error.stderr || error.stdout || error.message).trim().slice(-1500));
     }
   }
   async function refresh(automatic = false) {
     if (state.syncing || state.checking) throw Error('KiCad is busy');
+    cliUnavailable = false;
     const generation = signature();
     const { pcb, sch } = JSON.parse(generation);
     // A schematic-only save should not rebuild or retessellate a large assembly.

@@ -2,6 +2,8 @@
 
 The installer checks for [KiCad 10 or newer](https://www.kicad.org/download/macos/). If needed, it downloads the official universal 10.0.9 disk image, verifies the pinned SHA-256 checksum and installs the suite in `~/Applications/KiCad-10`. Allow about 1.4 GB of download and 8 GB of available disk space for a fresh installation. Existing compatible installs stay in place. ModelDesk uses the local [KiCad CLI](https://docs.kicad.org/10.0/en/cli/cli.html) for drawing, model and rule-check exports.
 
+ModelDesk sets [KiCad’s `KICAD_DOCUMENTS_HOME`](https://docs.kicad.org/10.0/en/kicad/kicad.html) for its CLI subprocesses to a dedicated folder under `~/Library/Application Support/ModelDesk` unless explicitly set. This keeps routine checks from scanning personal Documents plug-ins. It leaves the KiCad GUI configuration in place. Projects relying on plug-ins or third-party models in KiCad’s default Documents directory may need explicit library paths. Check export warnings and compare the result with KiCad before relying on clearances.
+
 ## Review a design
 
 1. Click **Open KiCad** and pick a `.kicad_pro`, `.kicad_pcb` or `.kicad_sch` file in a writable project folder. ModelDesk looks for the matching board and schematic by basename. A folder containing a single project can also be opened directly.

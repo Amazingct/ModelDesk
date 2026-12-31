@@ -1,9 +1,18 @@
 const os = require('node:os');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const run = require('node:util').promisify(require('node:child_process').execFile);
 
-function locate() {
+// KiCad scans user plugins even for 'version'. Do not require Documents
+// permission just to inspect a board from an unrelated project directory.
+// Keep the GUI's own preferences and any explicit library paths intact.
+function cliEnvironment() {
+  const env = { ...process.env };
+  env.KICAD_DOCUMENTS_HOME ||= path.join(os.homedir(), 'Library', 'Application Support', 'ModelDesk', 'KiCad');
+  return env;
+}
+
+async function locate() {
   const candidates = [process.env.KICAD_CLI];
   for (const base of [path.join(os.homedir(), 'Applications'), '/Applications']) {
     for (const folder of ['KiCad', '', 'KiCad-10']) {
@@ -14,10 +23,11 @@ function locate() {
   for (const file of candidates) {
     if (!file || !path.isAbsolute(file) || !fs.existsSync(file)) continue;
     try {
-      const version = execFileSync(file, ['version'], { encoding:'utf8', timeout:30000, stdio:['ignore','pipe','pipe'] }).trim();
+      const { stdout } = await run(file, ['version'], { env:cliEnvironment(), timeout:30000 });
+      const version = stdout.trim();
       if (parseInt(version, 10) >= 10) return { file, version };
     } catch {}
   }
   return null;
 }
-module.exports = { locate };
+module.exports = { locate, cliEnvironment };

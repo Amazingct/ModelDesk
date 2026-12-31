@@ -47,7 +47,7 @@ Look for `ready: true`, `stale: false`, `pending: false` and no renderer error. 
 
 ## Test a new Mac
 
-Run `bash install.sh --verify` instead of the basic installer to run the full local checks before launch. The tests use temporary projects and generated geometry. They open several short-lived test viewers in sequence and leave your installed app ready. To repeat the tests with a development Node installation, run `npm run verify`.
+Run `bash install.sh --verify` instead of the basic installer to run the full local checks before and after launch. The tests use temporary projects and generated geometry. A final check opens a test board in the installed app, verifies both drawings, ERC, DRC and the 3D board dimensions, then closes its test tab. They open several short-lived test viewers in sequence and leave your installed app ready. To repeat the tests with a development Node installation, run `npm run verify`.
 
 ## Review a KiCad design
 

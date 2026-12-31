@@ -28,7 +28,7 @@ Use a logged-in macOS 13+ desktop on Apple Silicon or Intel with internet access
 bash install.sh
 ```
 
-For a new-machine test or explicit verification request, use `bash install.sh --verify` instead. It runs the full isolated desktop and KiCad test suite before installing. Wait for the command to exit.
+For a new-machine test or explicit verification request, use `bash install.sh --verify` instead. It runs the isolated desktop and KiCad tests and then verifies a generated 40 mm board in the installed application. Wait for both the installed KiCad verification and the final ready message. Temporary test geometry can produce rule warnings.
 
 KiCad 10+ is required. Setup reuses a compatible copy or installs the checksum-verified official KiCad 10.0.9 universal suite under `~/Applications/KiCad-10`. The fresh KiCad download is about 1.4 GB. Allow at least 8 GB of free space.
 

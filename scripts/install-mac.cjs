@@ -48,8 +48,8 @@ function installApp() {
   }
   console.log('Installed', app);
 }
-try {
-  if (!require('../app/kicad-cli.cjs').locate()) throw Error('KiCad 10+ is required. Run bash install.sh.');
+async function main() {
+  if (!await require('../app/kicad-cli.cjs').locate()) throw Error('KiCad 10+ is required. Run bash install.sh.');
   checkDestinations();
   try { installApp(); }
   catch (error) {
@@ -68,8 +68,7 @@ try {
   if (!tabs.some(w => w.id === tabId) || !report.ready || report.pending || report.stale || report.error) {
     throw Error('ModelDesk launched but the renderer is not ready. Check modeldesk feedback.');
   }
+  if (process.argv.includes('--verify')) require('../tests/installed-kicad.cjs')(cli);
   console.log('ModelDesk is ready in ' + tabId + '. Run ' + command + ' feedback');
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
 }
+main().catch(error => { console.error(error.message); process.exitCode = 1; });

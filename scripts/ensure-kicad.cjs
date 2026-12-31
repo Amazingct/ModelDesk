@@ -31,7 +31,10 @@ function install() {
     if (!fs.existsSync(mount)) fs.rmSync(work,{recursive:true,force:true});
   }
 }
-let cli = locate();
-if (!cli) { install(); cli = locate(); }
-if (!cli) throw Error('KiCad 10+ CLI verification failed. Check https://www.kicad.org/download/macos/');
-console.log('Verified KiCad ' + cli.version);
+async function ensureKiCad() {
+  let cli = await locate();
+  if (!cli) { install(); cli = await locate(); }
+  if (!cli) throw Error('KiCad 10+ CLI verification failed. Check https://www.kicad.org/download/macos/');
+  console.log('Verified KiCad ' + cli.version);
+}
+ensureKiCad().catch(error => { console.error(error.message); process.exitCode = 1; });

@@ -41,4 +41,4 @@ node scripts/ensure-kicad.cjs
 npm ci --include=dev --include=optional --no-fund --no-audit
 if [[ "${1:-}" == --verify ]]; then npm run verify; fi
 npm run package
-node scripts/install-mac.cjs
+node scripts/install-mac.cjs "$@"

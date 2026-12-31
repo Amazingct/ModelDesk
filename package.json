@@ -1,6 +1,6 @@
 {
   "name": "modeldesk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Local macOS CAD and KiCad viewer with project tabs, live previews and a CLI",
   "main": "app/main.cjs",
   "directories": {
