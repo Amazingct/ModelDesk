@@ -81,6 +81,12 @@ The viewer finds models recursively. It watches them for changes and restores na
 
 ## Watch a model take shape
 
+For a live walkthrough, just mention **demo** in your ModelDesk request.
+
+> This is a demo. Build a compact smart plug in ModelDesk with a PCB and enclosure.
+
+The agent presents the work as it progresses, moves in on important details and finishes on the assembled design. You control the screen recording.
+
 The installer includes a [CadQuery preview helper](docs/live-preview.md). An agent can send a completed base, then new features and the final assembly while a Python script runs. A single background worker skips excess updates. The final export uses the original shape and waits for renderer confirmation. This feature requires CadQuery and a few calls in the modeling script. Existing STEP and STL files also reload automatically whenever their contents change.
 
 Run `modeldesk help` for all commands. The [skill](skills/modeldesk/SKILL.md) covers sections, groups, materials, measurements, reference photos, snapshots and live commands. The CLI waits for the viewer to acknowledge changes. While a large file is loading, check `modeldesk status` before treating an empty parts list as an error.

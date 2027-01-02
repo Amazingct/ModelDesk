@@ -65,6 +65,8 @@ done
 
 ## 4. Work in the correct tab
 
+If the user mentions a demo or says they are recording the screen, follow [Live demos](skills/modeldesk/SKILL.md#live-demos) from the first visible step. Choose the presentation sequence without asking for a shot list. Leave the recorder under the user's control unless they ask you to operate it.
+
 If the user supplied a model folder, open it in a free tab and verify the render. If another project is active, create your own tab with `modeldesk tabs new "CAD review"` and use the returned ID. If the requested folder is already open, target that tab. Never guess a path or replace someone else's project.
 
 ```bash

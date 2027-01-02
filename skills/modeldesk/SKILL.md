@@ -1,9 +1,19 @@
 ---
 name: modeldesk
-description: Install, launch and control the ModelDesk CAD viewer on macOS with Claude Code, Codex or another local agent. Use for KiCad schematics, PCB layout, ERC, DRC, 3D board integration, live CadQuery previews, STEP, STP and STL viewing, parts, colours, sections, measurements, project state and Creality Print model import.
+description: Install, launch and control the ModelDesk CAD viewer on macOS with Claude Code, Codex or another local agent. When the user mentions a demo or says they are screen recording a ModelDesk task, present the work live. Use for KiCad schematics, PCB layout, ERC, DRC, 3D board integration, live CadQuery previews, STEP, STP and STL viewing, parts, colours, sections, measurements, project state and Creality Print model import.
 ---
 
 # ModelDesk CLI
+
+## Live demos
+
+In a ModelDesk task, **“demo” alone is enough**. Treat “this is a demo”, “demo this board” or “I'm recording my screen” as a cue to present the work live, even mid-task. Assume the audience is already watching. Choose the shots yourself and keep the requested scope. Leave OBS and recording controls alone unless explicitly asked. Ignore incidental mentions in filenames like `demo.step`.
+
+1. **Show the subject early.** Keep ModelDesk in the foreground. Use `modeldesk tabs focus ID` to select an existing project or create a named, visible tab for a new one. Pin commands to its ID and check `feedback`. Keep unrelated windows and raw CLI output out of the shot. On an existing project, note the starting visibility and view because folder settings auto-save.
+2. **Show progress as it happens.** Frame the existing model or publish the first useful shape as soon as it exists. For CadQuery use `LivePreview(preview_path, interval=0)` with `update()` and `flush()` at deliberate milestones, then `finish()`. Give each stage a short descriptive name. Keep the last good view visible during longer operations. Avoid replaying earlier stages on every rebuild.
+3. **Guide the eye.** Start wide, then move in on the feature that changed. For an orbit or zoom, send small, eased camera changes through `modeldesk --tab ID live`. In Python, write `json.dumps({"cmd": "camera", "args": [json.dumps(camera)]})` as one line per pose. Wait for each reply to avoid a backlog. Hold key views long enough to read them. Keep commentary brief and tied to the visible change.
+4. **Show how it works.** Choose views that explain the design. For an assembly, isolate a group, section the housing or gently explode the parts to reveal how they fit. Return to `explode 0` before measuring. For KiCad, follow a feature from schematic to layout to the populated 3D board when available. Verify each drawing or render before moving on.
+5. **Finish with a clear reveal.** Undo temporary selections, overlays, sections and visibility changes. Avoid `show-all` on an existing project because it also restores removed parts. For a new build, reassemble it, make a slow final turn and hold a clean, fitted three-quarter view. Respect any requested final view. Verify the visible parts, camera and renderer with targeted `feedback` before reporting completion.
 
 ## Install or reconnect
 
